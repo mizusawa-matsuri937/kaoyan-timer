@@ -15,6 +15,7 @@ import {
 import { useSkin, type SkinId, type TransitionOrigin } from '../skin'
 import { dismissToast, pauseToasts, resumeToasts, useApp, type Toast } from '../store'
 import { IconClose } from './icons'
+import './SettingsMoments.css'
 
 /** 把科目色交给 CSS：配合 .c 类，由当前皮肤决定怎么用这个颜色 */
 export const tint = (color: string) => ({ '--c': color }) as CSSProperties
@@ -233,32 +234,138 @@ export function Segmented<T extends string>({
   )
 }
 
-/** 三皮肤专属开关：纸感/新粗野支持按压果冻液滴拉伸与开花星芒；终端极客采用地道字符反显块 */
+/**
+ * #10 · 墨滴扩散开关（参考 UI Moments Ink Switch）：
+ * 纸感/新粗野开启时拇指果冻挤压滑移、墨色自左侧 19px 径向满溢并溅出 3 滴墨珠，关闭时向右侧 45px 径向回吸；
+ * 终端极客保持地道 `[ ON* ]` / `[ OFF ]` 字符反显分步闪烁。
+ */
 export function Toggle({
   on,
   onChange,
   label,
+  skin: skinProp,
 }: {
   on: boolean
   onChange: (v: boolean) => void
   label?: string
+  skin?: SkinId
 }) {
-  const skin = useSkin()
-  const [bloomSeq, setBloomSeq] = useState(0)
+  const hookSkin = useSkin()
+  const skin = skinProp ?? hookSkin
+  const fillRef = useRef<HTMLSpanElement>(null)
+  const knobRef = useRef<HTMLSpanElement>(null)
+  const splashRef = useRef<HTMLSpanElement>(null)
+  const tuiRef = useRef<HTMLButtonElement>(null)
+  const animsRef = useRef<Animation[]>([])
+
+  useEffect(() => {
+    return () => {
+      animsRef.current.forEach((a) => a.cancel())
+      animsRef.current = []
+    }
+  }, [])
 
   const handleClick = () => {
     const next = !on
-    if (next && skin !== 'terminal') setBloomSeq((s) => s + 1)
+    if (typeof navigator !== 'undefined' && navigator.userActivation?.hasBeenActive) {
+      navigator.vibrate?.(8)
+    }
+
+    const reduced =
+      typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+    if (skin === 'terminal') {
+      const btn = tuiRef.current
+      if (btn && !reduced) {
+        btn.removeAttribute('data-flash')
+        void btn.offsetWidth
+        btn.setAttribute('data-flash', '')
+      }
+      onChange(next)
+      return
+    }
+
+    animsRef.current.forEach((a) => a.cancel())
+    animsRef.current = []
+
+    const fill = fillRef.current
+    const knob = knobRef.current
+    const splash = splashRef.current
+    if (!reduced && fill && knob && typeof knob.animate === 'function') {
+      if (next) {
+        animsRef.current.push(
+          knob.animate(
+            [
+              { scale: '1 1' },
+              { scale: '1.3 0.84', offset: 0.32 },
+              { scale: '0.94 1.06', offset: 0.68 },
+              { scale: '1 1' },
+            ],
+            { duration: 520, easing: 'cubic-bezier(0.3, 0.7, 0.4, 1)' },
+          ),
+        )
+        animsRef.current.push(
+          fill.animate(
+            [
+              { clipPath: 'circle(0px at 19px 50%)' },
+              { clipPath: 'circle(14px at 19px 50%)', offset: 0.18 },
+              { clipPath: 'circle(84px at 19px 50%)' },
+            ],
+            { duration: 620, easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)' },
+          ),
+        )
+        splash?.querySelectorAll('i').forEach((drop, index) => {
+          const angle = ((-60 + index * 60) * Math.PI) / 180
+          const dx = Math.cos(angle) * (18 + index * 3.5)
+          const dy = Math.sin(angle) * 11
+          animsRef.current.push(
+            drop.animate(
+              [
+                { opacity: 1, transform: 'translate(0, 0) scale(1)' },
+                { opacity: 1, transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(0.9)`, offset: 0.55 },
+                { opacity: 0, transform: `translate(${(dx * 1.25).toFixed(1)}px, ${(dy * 1.25).toFixed(1)}px) scale(0)` },
+              ],
+              { duration: 450, delay: 35 + index * 28, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
+            ),
+          )
+        })
+      } else {
+        animsRef.current.push(
+          knob.animate(
+            [
+              { scale: '1 1' },
+              { scale: '1.22 0.88', offset: 0.34 },
+              { scale: '0.95 1.05', offset: 0.7 },
+              { scale: '1 1' },
+            ],
+            { duration: 460, easing: 'cubic-bezier(0.3, 0.7, 0.4, 1)' },
+          ),
+        )
+        animsRef.current.push(
+          fill.animate(
+            [
+              { clipPath: 'circle(84px at 45px 50%)' },
+              { clipPath: 'circle(16px at 45px 50%)', offset: 0.7 },
+              { clipPath: 'circle(0px at 45px 50%)' },
+            ],
+            { duration: 450, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' },
+          ),
+        )
+      }
+    }
+
     onChange(next)
   }
 
   if (skin === 'terminal') {
     return (
       <button
+        ref={tuiRef}
         type="button"
         role="switch"
         aria-checked={on}
         aria-label={label}
+        onAnimationEnd={(e) => e.currentTarget.removeAttribute('data-flash')}
         onClick={handleClick}
         className="toggle-tui num"
       >
@@ -274,14 +381,15 @@ export function Toggle({
       aria-checked={on}
       aria-label={label}
       onClick={handleClick}
-      className="toggle"
+      className="ink-switch"
     >
-      <span className="toggle-thumb" />
-      {bloomSeq > 0 && (
-        <svg key={bloomSeq} className="toggle-bloom" viewBox="0 0 64 40" fill="none" aria-hidden>
-          <circle cx="46" cy="20" r="13" stroke="var(--accent)" strokeWidth="2" strokeDasharray="2.5 5.5" />
-        </svg>
-      )}
+      <span ref={fillRef} className="ink-fill" aria-hidden />
+      <span ref={splashRef} className="ink-splash" aria-hidden>
+        <i />
+        <i />
+        <i />
+      </span>
+      <span ref={knobRef} className="ink-knob" aria-hidden />
     </button>
   )
 }

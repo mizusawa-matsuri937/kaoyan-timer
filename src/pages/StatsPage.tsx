@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ShareDonut, TrendChart } from '../components/Charts'
+import { ShareDonut, TrendChart, skinColor, type TrendUnitKey } from '../components/Charts'
 import { IconFlame } from '../components/icons'
 import { OdometerText } from '../components/Odometer'
 import { Bar, Segmented, SectionTitle, Stat, tint } from '../components/ui'
@@ -26,8 +26,7 @@ const RANGES: Array<{ value: RangeId; label: string }> = [
   { value: 'all', label: '全部' },
 ]
 
-type TrendUnit = 'day' | 'week' | 'month'
-const TREND: Array<{ value: TrendUnit; label: string }> = [
+const TREND: Array<{ value: TrendUnitKey; label: string }> = [
   { value: 'day', label: '近 14 天' },
   { value: 'week', label: '近 12 周' },
   { value: 'month', label: '按月' },
@@ -39,7 +38,7 @@ export function StatsPage() {
   const daily = useLiveDaily(now)
   const today = dayKey(now)
   const [range, setRange] = useState<RangeId>('all')
-  const [unit, setUnit] = useState<TrendUnit>('day')
+  const [unit, setUnit] = useState<TrendUnitKey>('day')
 
   const bySubject = useMemo(() => subjectTotals(daily, rangeBounds(range, today)), [daily, range, today])
   const byGroup = groupTotals(bySubject)
@@ -125,16 +124,19 @@ export function StatsPage() {
         )
       })}
 
-      <SectionTitle>学习趋势</SectionTitle>
+      <SectionTitle right={<span className="text-xs text-muted">滑擦 · 框选 · 目标线</span>}>学习趋势</SectionTitle>
       <div className="card p-4">
         <Segmented value={unit} options={TREND} onChange={setUnit} />
         <div className="mt-3">
           <TrendChart data={trendData} unitKey={unit} />
         </div>
-        <div className="mt-2 flex flex-wrap justify-center gap-3 text-xs text-muted">
+        <div className="mt-2.5 flex flex-wrap justify-center gap-3 text-xs text-muted">
           {GROUPS.map((g) => (
             <span key={g.id} className="flex items-center gap-1.5">
-              <span className="h-2 w-2" style={{ background: g.color }} />
+              <span
+                className="h-2 w-2 shrink-0"
+                style={{ background: skinColor(g.color), borderRadius: 'var(--r-cell)' }}
+              />
               {g.name}
             </span>
           ))}

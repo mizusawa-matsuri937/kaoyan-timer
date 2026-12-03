@@ -1,0 +1,274 @@
+/* =====================================================================
+   底部导航直滑切页 (TabBar Scrub) + 页面主体左右滑切 (Page Body Swipe)
+   三套皮肤 × 深浅双模适配：
+   - paper: 温润水墨胶囊弹性跟随拉伸 + 柔和侧边预览标签
+   - brutal: 2px 硬描边高亮滑块 + 清脆横向拉伸与硬回弹
+   - terminal: 零模糊、零弹性拉伸，离散 steps 阶梯卡点吸附
+   注意：静止态严禁在 .page-in 上残留任何 transform 或 will-change，
+         防止页面内 fixed 浮层（Sheet / DaySheet / OvertimeDialog）被锁进局部包含块。
+   ===================================================================== */
+
+/* ---------- Feature A: 底部 TabBar 直接按住左右滑动切页 ---------- */
+.tabbar {
+  overflow-x: clip;
+}
+
+.tabbar-inner,
+.tabbar-inner .tab {
+  touch-action: none;
+}
+
+.tabbar-inner {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tabbar-inner[data-scrubbing] {
+  cursor: grabbing;
+}
+
+.tabbar-inner[data-scrubbing] .tab {
+  cursor: grabbing;
+}
+
+/* 实时跟手阶段关掉指示块平滑过渡，消除拖尾延迟 */
+.tabbar-inner[data-scrubbing] .tab-ind,
+.tabbar-inner[data-page-swiping] .tab-ind {
+  transition: none;
+}
+
+/* 终端皮肤保持离散阶梯感，不做丝滑浮点拖尾与橡皮筋变形 */
+[data-skin='terminal'] .tabbar-inner[data-scrubbing] .tab-ind,
+[data-skin='terminal'] .tabbar-inner[data-page-swiping] .tab-ind {
+  transition: transform 0.08s steps(2);
+}
+
+/* 纸感文艺：手指按住滑动时胶囊微微拉伸并加深墨韵底色 */
+[data-skin='paper'] .tabbar-inner[data-scrubbing] .tab-ind-pill {
+  transform: scale(var(--scrub-sx, 1.04), var(--scrub-sy, 0.94));
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  transition:
+    transform 0.08s ease-out,
+    background-color 0.14s ease;
+}
+
+[data-skin='paper'] .tabbar-inner[data-page-swiping] .tab-ind-pill {
+  transform: scale(1.03, 0.96);
+}
+
+/* 新粗野：滑块跟手横向拉伸 + 硬内描边反馈 */
+[data-skin='brutal'] .tabbar-inner[data-scrubbing] .tab-ind-pill {
+  transform: scaleX(var(--scrub-sx, 1.04));
+  box-shadow: inset 0 0 0 2px var(--border);
+  transition: transform 0.06s ease-out;
+}
+
+[data-skin='brutal'] .tabbar-inner[data-page-swiping] .tab-ind-pill {
+  transform: scaleX(1.02);
+}
+
+/* 终端极客：严禁缩放形变 */
+[data-skin='terminal'] .tabbar-inner[data-scrubbing] .tab-ind-pill,
+[data-skin='terminal'] .tabbar-inner[data-page-swiping] .tab-ind-pill {
+  transform: none;
+  transition: none;
+}
+
+/* 滑动预览目标槽位高亮：滑离原当前页时同步退回未选中色，避免反显字色隐身 */
+.tabbar-inner[data-scrubbing] .tab[aria-current='page']:not([data-scrub-target]),
+.tabbar-inner[data-page-swiping][data-has-preview] .tab[aria-current='page']:not([data-scrub-target]) {
+  color: var(--muted);
+}
+
+.tabbar-inner[data-scrubbing] .tab[aria-current='page']:not([data-scrub-target]) .tab-icon,
+.tabbar-inner[data-page-swiping][data-has-preview] .tab[aria-current='page']:not([data-scrub-target]) .tab-icon {
+  transform: none;
+}
+
+.tabbar-inner[data-scrubbing] .tab[data-scrub-target],
+.tabbar-inner[data-page-swiping] .tab[data-scrub-target] {
+  color: var(--accent);
+}
+
+.tabbar-inner[data-scrubbing] .tab[data-scrub-target] .tab-icon,
+.tabbar-inner[data-page-swiping] .tab[data-scrub-target] .tab-icon {
+  transform: translateY(-2px) scale(1.1);
+}
+
+[data-skin='paper'] .tabbar-inner[data-scrubbing] .tab[aria-current='page']:not([data-scrub-target]),
+[data-skin='paper'] .tabbar-inner[data-page-swiping][data-has-preview] .tab[aria-current='page']:not([data-scrub-target]) {
+  color: var(--faint);
+}
+
+[data-skin='paper'] .tabbar-inner[data-scrubbing] .tab[data-scrub-target],
+[data-skin='paper'] .tabbar-inner[data-page-swiping] .tab[data-scrub-target] {
+  color: var(--accent);
+}
+
+[data-skin='brutal'] .tabbar-inner[data-scrubbing] .tab[aria-current='page']:not([data-scrub-target]),
+[data-skin='brutal'] .tabbar-inner[data-page-swiping][data-has-preview] .tab[aria-current='page']:not([data-scrub-target]) {
+  color: var(--text);
+}
+
+[data-skin='brutal'] .tabbar-inner[data-scrubbing] .tab[data-scrub-target],
+[data-skin='brutal'] .tabbar-inner[data-page-swiping] .tab[data-scrub-target] {
+  color: #111111;
+}
+
+[data-skin='terminal'] .tabbar-inner[data-scrubbing] .tab[aria-current='page']:not([data-scrub-target]),
+[data-skin='terminal'] .tabbar-inner[data-page-swiping][data-has-preview] .tab[aria-current='page']:not([data-scrub-target]) {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+[data-skin='terminal'] .tabbar-inner[data-scrubbing] .tab[aria-current='page']:not([data-scrub-target]) .tab-idx,
+[data-skin='terminal'] .tabbar-inner[data-page-swiping][data-has-preview] .tab[aria-current='page']:not([data-scrub-target]) .tab-idx {
+  color: var(--faint);
+}
+
+[data-skin='terminal'] .tabbar-inner[data-scrubbing] .tab[data-scrub-target],
+[data-skin='terminal'] .tabbar-inner[data-page-swiping] .tab[data-scrub-target] {
+  color: var(--bg);
+  font-weight: 700;
+}
+
+[data-skin='terminal'] .tabbar-inner[data-scrubbing] .tab[data-scrub-target] .tab-idx,
+[data-skin='terminal'] .tabbar-inner[data-page-swiping] .tab[data-scrub-target] .tab-idx {
+  color: inherit;
+}
+
+/* ---------- Feature B: 移动端页面主体水平滑切 ---------- */
+
+/* 仅在拖拽或回弹瞬间裁剪横向溢出，静止态不干预任何布局或 sticky/fixed */
+.tab-swipe-shell[data-page-swiping],
+.tab-swipe-shell[data-page-settling] {
+  overflow-x: clip;
+}
+
+/* 仅拖拽/回弹瞬间施加合成层属性；松手归位后立即移除属性与内联 transform */
+.page-in[data-swiping] {
+  transition: none !important;
+  will-change: transform;
+}
+
+.page-in[data-settling] {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+[data-skin='brutal'] .page-in[data-settling] {
+  transition: transform 0.24s cubic-bezier(0.28, 1.38, 0.48, 1);
+}
+
+[data-skin='terminal'] .page-in[data-settling] {
+  transition: transform 0.12s steps(3);
+}
+
+/* 边缘滑动切页方向预览标签（位于 <main> 外部，不干扰页面入场 stagger） */
+.tab-swipe-peek {
+  position: fixed;
+  top: 50%;
+  z-index: 38;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.36rem 0.68rem;
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: var(--shadow-pop);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.tab-swipe-peek[data-side='left'] {
+  left: 0.75rem;
+}
+
+.tab-swipe-peek[data-side='right'] {
+  right: 0.75rem;
+}
+
+.tab-swipe-peek[data-ready] {
+  border-color: var(--accent);
+  background: var(--accent-fill);
+  color: var(--accent-fg);
+}
+
+[data-skin='paper'] .tab-swipe-peek {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: 0 8px 24px -10px rgba(44, 39, 34, 0.28);
+}
+
+[data-skin='paper'] .tab-swipe-peek[data-ready] {
+  border-color: transparent;
+  background: var(--accent-fill);
+  color: var(--accent-fg);
+}
+
+[data-skin='brutal'] .tab-swipe-peek {
+  border: 2px solid var(--border);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 3px 3px 0 var(--border);
+  font-weight: 800;
+}
+
+[data-skin='brutal'] .tab-swipe-peek[data-ready] {
+  border-color: var(--border);
+  background: var(--accent-fill);
+  color: #111111;
+}
+
+[data-skin='terminal'] .tab-swipe-peek {
+  padding: 0.26rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--surface-2);
+  color: var(--muted);
+  box-shadow: none;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  transition: none;
+}
+
+[data-skin='terminal'] .tab-swipe-peek[data-ready] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.tab-swipe-peek-arrow {
+  font-weight: 700;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabbar-inner[data-scrubbing] .tab-ind-pill,
+  .tabbar-inner[data-page-swiping] .tab-ind-pill {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .page-in[data-swiping],
+  .page-in[data-settling] {
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  .tab-swipe-peek {
+    display: none !important;
+  }
+}

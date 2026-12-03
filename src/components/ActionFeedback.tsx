@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { SyncStatus } from '../store'
+import { IconCloud } from './icons'
+import './SettingsMoments.css'
+
+function safeVibrate(ms = 8) {
+  if (typeof navigator !== 'undefined' && navigator.userActivation?.hasBeenActive) {
+    navigator.vibrate?.(ms)
+  }
+}
 
 function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -343,5 +351,339 @@ export function TokenStrengthInput({
         </div>
       )}
     </div>
+  )
+}
+
+/**
+ * #10 · 云端同步信号回波徽章（参考 UI Moments Signal Return）：
+ * `syncing` 时显示纯 CSS 折线往返数据包脉冲与双端雷达环；切换至 `ok` / `error` 时触发弹性跳动或微震反馈。
+ */
+export function SignalReturnCloud({
+  status,
+  statusText,
+}: {
+  status: SyncStatus
+  statusText: string
+}) {
+  const prevRef = useRef<SyncStatus>(status)
+  const [pulse, setPulse] = useState<'ok' | 'error' | null>(null)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    const prev = prevRef.current
+    prevRef.current = status
+    if (prev !== status && (status === 'ok' || status === 'error')) {
+      setPulse(status)
+      if (timerRef.current) clearTimeout(timerRef.current)
+      timerRef.current = setTimeout(() => setPulse(null), 460)
+    }
+  }, [status])
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current)
+    }
+  }, [])
+
+  const statusColor =
+    status === 'ok' || status === 'syncing'
+      ? 'var(--accent)'
+      : status === 'error'
+        ? 'var(--danger)'
+        : 'var(--muted)'
+
+  return (
+    <span
+      className="sr-cloud-badge"
+      data-status={status}
+      data-pulse={pulse ?? undefined}
+      style={{ color: statusColor }}
+    >
+      {status === 'syncing' ? (
+        <span className="signal-return" data-active="" aria-hidden>
+          <span className="sr-route sr-out" />
+          <span className="sr-route sr-back" />
+          <span className="sr-term sr-start" />
+          <span className="sr-term sr-end" />
+          <span className="sr-dot" />
+        </span>
+      ) : (
+        <IconCloud size={14} />
+      )}
+      <span>{statusText}</span>
+    </span>
+  )
+}
+
+/**
+ * #10 · 对称「保存并同步 / 开启备份」按钮：
+ * 与旁侧 `PaperPlaneSyncButton` 对称的垂直槽滚切换 + 同步状态追踪 + 校验失败微震反馈。
+ */
+export function SaveSyncButton({
+  label,
+  doneLabel = '已保存同步 ✓',
+  syncStatus,
+  disabled,
+  variant = 'primary',
+  onClick,
+}: {
+  label: string
+  doneLabel?: string
+  syncStatus: SyncStatus
+  disabled?: boolean
+  variant?: 'primary' | 'secondary'
+  onClick: () => Promise<boolean | void> | boolean | void
+}) {
+  const [doneFlash, setDoneFlash] = useState(false)
+  const [shake, setShake] = useState(false)
+  const armedRef = useRef(false)
+  const prevStatusRef = useRef<SyncStatus>(syncStatus)
+  const doneTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const shakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    const prev = prevStatusRef.current
+    prevStatusRef.current = syncStatus
+    if (armedRef.current && prev === 'syncing' && syncStatus !== 'syncing') {
+      armedRef.current = false
+      if (syncStatus === 'ok') {
+        setDoneFlash(true)
+        if (doneTimerRef.current) clearTimeout(doneTimerRef.current)
+        doneTimerRef.current = setTimeout(() => setDoneFlash(false), 1650)
+      }
+    }
+  }, [syncStatus])
+
+  useEffect(() => {
+    return () => {
+      if (doneTimerRef.current) clearTimeout(doneTimerRef.current)
+      if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current)
+    }
+  }, [])
+
+  const handleClick = async () => {
+    if (disabled || syncStatus === 'syncing') return
+    armedRef.current = true
+    const ok = await onClick()
+    if (ok === false) {
+      armedRef.current = false
+      setShake(true)
+      if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current)
+      shakeTimerRef.current = setTimeout(() => setShake(false), 400)
+      return
+    }
+    safeVibrate(8)
+    if (prevStatusRef.current === 'ok') {
+      armedRef.current = false
+      setDoneFlash(true)
+      if (doneTimerRef.current) clearTimeout(doneTimerRef.current)
+      doneTimerRef.current = setTimeout(() => setDoneFlash(false), 1650)
+    }
+  }
+
+  const syncing = syncStatus === 'syncing'
+
+  return (
+    <button
+      type="button"
+      disabled={disabled || syncing}
+      data-done={doneFlash ? '' : undefined}
+      data-syncing={syncing ? '' : undefined}
+      data-shake={shake ? '' : undefined}
+      className={`btn btn-${variant} act-feedback-btn save-sync-btn`}
+      onClick={() => void handleClick()}
+    >
+      <svg className="act-ico" viewBox="0 0 20 20" aria-hidden>
+        <path d="M5.5 15.5h9a3.5 3.5 0 0 0 .4-6.98A4.8 4.8 0 0 0 5.6 7.2 3.8 3.8 0 0 0 5.5 15.5Z" />
+        <path className="save-sync-arrow" d="M10 13.2V8.4m0 0-2.2 2.2M10 8.4l2.2 2.2" />
+      </svg>
+      <span className="act-swap">
+        <span>{syncing ? '保存中…' : label}</span>
+        <span aria-hidden={!doneFlash}>{doneLabel}</span>
+      </span>
+    </button>
+  )
+}
+
+/**
+ * #10 · 导入备份托盘接收按钮：
+ * 选择备份 JSON 导入成功后托盘下压回弹，并弹出弹簧 `+N`（或 `✓`）计数徽章与垂直槽滚文字。
+ */
+export function ImportTrayButton({
+  label = '导入备份',
+  onImportFile,
+  className = '',
+}: {
+  label?: string
+  onImportFile: (file: File) => Promise<number | null>
+  className?: string
+}) {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const svgRef = useRef<SVGSVGElement>(null)
+  const [done, setDone] = useState(false)
+  const [shake, setShake] = useState(false)
+  const [importedCount, setImportedCount] = useState<number>(0)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const shakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current)
+      if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current)
+    }
+  }, [])
+
+  const handleFile = async (f: File) => {
+    const count = await onImportFile(f)
+    if (count === null) {
+      setShake(true)
+      if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current)
+      shakeTimerRef.current = setTimeout(() => setShake(false), 400)
+      return
+    }
+    safeVibrate(10)
+    setImportedCount(count)
+    setDone(true)
+    const svg = svgRef.current
+    if (svg && typeof svg.animate === 'function' && !prefersReducedMotion()) {
+      svg.animate(
+        [
+          { transform: 'translateY(-6px) scale(0.92, 1.08)' },
+          { transform: 'translateY(2px) scale(1.16, 0.84)', offset: 0.55 },
+          { transform: 'none' },
+        ],
+        { duration: 420, easing: 'cubic-bezier(0.3, 1.4, 0.5, 1)' },
+      )
+    }
+    if (timerRef.current) clearTimeout(timerRef.current)
+    timerRef.current = setTimeout(() => setDone(false), 1850)
+  }
+
+  const doneText = importedCount > 0 ? `已导入 +${importedCount} 条` : '记录已最新 ✓'
+  const badgeText = importedCount > 0 ? `+${importedCount}` : '✓'
+
+  return (
+    <>
+      <button
+        type="button"
+        data-done={done ? '' : undefined}
+        data-shake={shake ? '' : undefined}
+        className={`btn btn-secondary act-feedback-btn import-tray-btn ${className}`.trim()}
+        onClick={() => fileRef.current?.click()}
+      >
+        <svg ref={svgRef} className="act-ico import-tray-svg" viewBox="0 0 20 20" aria-hidden>
+          <path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5" />
+          <path d="M3.5 13v3.5h13V13" />
+        </svg>
+        <span className="act-swap">
+          <span>{label}</span>
+          <span aria-hidden={!done}>{doneText}</span>
+        </span>
+        <span className="import-tray-badge" aria-hidden>
+          {badgeText}
+        </span>
+      </button>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          if (f) void handleFile(f)
+          e.target.value = ''
+        }}
+      />
+    </>
+  )
+}
+
+async function copyTextWithFallback(text: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    /* fallback below */
+  }
+  if (typeof document === 'undefined') return false
+  try {
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.readOnly = true
+    ta.style.position = 'fixed'
+    ta.style.top = '-9999px'
+    ta.style.opacity = '0'
+    document.body.appendChild(ta)
+    ta.select()
+    const ok = document.execCommand('copy')
+    document.body.removeChild(ta)
+    return ok
+  } catch {
+    return false
+  }
+}
+
+/**
+ * #10 · 战报复制变形按钮（参考 UI Moments Copy Morph）：
+ * 点击将格式化考研学习战报写入剪贴板，剪贴板图标坍缩变形为描边对勾，文字垂直槽滚切换。
+ */
+export function CopySummaryButton({
+  label = '复制今日学习战报',
+  doneLabel = '已复制战报 ✓',
+  getSummaryText,
+  onCopied,
+  className = '',
+}: {
+  label?: string
+  doneLabel?: string
+  getSummaryText: () => string
+  onCopied?: (text: string, ok: boolean) => void
+  className?: string
+}) {
+  const [copied, setCopied] = useState(false)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current)
+    }
+  }, [])
+
+  const handleCopy = async () => {
+    const text = getSummaryText()
+    const ok = await copyTextWithFallback(text)
+    safeVibrate(8)
+    setCopied(true)
+    onCopied?.(text, ok)
+    if (timerRef.current) clearTimeout(timerRef.current)
+    timerRef.current = setTimeout(() => setCopied(false), 1700)
+  }
+
+  return (
+    <button
+      type="button"
+      data-done={copied ? '' : undefined}
+      className={`btn btn-secondary act-feedback-btn copy-morph-btn ${className}`.trim()}
+      onClick={() => void handleCopy()}
+    >
+      <span className="copy-morph-icon" aria-hidden>
+        <svg className="copy-morph-clip" viewBox="0 0 20 20">
+          <rect x={6.5} y={6.5} width={10} height={10} rx={2.5} />
+          <path d="M13.5 6.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v7A1.5 1.5 0 0 0 5 13.5h1.5" />
+        </svg>
+        <svg className="copy-morph-check" viewBox="0 0 20 20">
+          <path d="M4.5 10.5l3.5 3.5 7.5-8" />
+        </svg>
+      </span>
+      <span className="act-swap">
+        <span>{label}</span>
+        <span aria-hidden={!copied}>{doneLabel}</span>
+      </span>
+      <span className="sr-only" aria-live="polite">
+        {copied ? doneLabel : ''}
+      </span>
+    </button>
   )
 }

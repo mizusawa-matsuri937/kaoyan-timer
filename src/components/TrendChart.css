@@ -1,0 +1,848 @@
+/* ==========================================================================
+   #06 · 学习趋势图：零重挂载弹簧堆叠柱 + 动量滑擦准星 + 区间框选求和 + 可调目标基准线
+   完整适配三套皮肤（paper / brutal / terminal）× 深浅双模式与减弱动态效果
+   ========================================================================== */
+
+.tc-root {
+  --tc-gap: 4px;
+  --tc-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --tc-crown-ease: cubic-bezier(0.3, 1.42, 0.5, 1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  width: 100%;
+  color: var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+[data-skin='brutal'] .tc-root {
+  --tc-spring: cubic-bezier(0.26, 1.38, 0.48, 1);
+  --tc-crown-ease: cubic-bezier(0.26, 1.48, 0.48, 1);
+}
+
+/* ---------- 顶部手势模式胶囊栏 ---------- */
+.tc-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tc-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface-2);
+  border: var(--bw, 1px) solid var(--border);
+  border-radius: var(--r-pill, 999px);
+}
+
+[data-skin='terminal'] .tc-mode-switch {
+  border-radius: 0;
+}
+
+.tc-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4.5px;
+  height: 25px;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: var(--r-pill, 999px);
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.12s ease;
+}
+
+.tc-mode-btn svg,
+.tc-clear-btn svg,
+.tc-ro-delta svg,
+.tc-peak-crown svg,
+.tc-goal-handle svg {
+  flex-shrink: 0;
+  display: block;
+}
+
+[data-skin='terminal'] .tc-mode-btn {
+  border-radius: 0;
+  transition: none;
+}
+
+.tc-mode-btn[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: var(--shadow-ctl, 0 1px 2px rgba(0, 0, 0, 0.07));
+}
+
+[data-skin='paper'] .tc-mode-btn[aria-pressed='true'] {
+  background: var(--accent-fill);
+  color: var(--accent-fg);
+}
+
+[data-skin='brutal'] .tc-mode-btn[aria-pressed='true'] {
+  background: #ffd23f;
+  color: #111111;
+  outline: 1.5px solid var(--border);
+  box-shadow: none;
+  font-weight: 800;
+}
+
+[data-skin='terminal'] .tc-mode-btn[aria-pressed='true'] {
+  background: var(--accent-fill);
+  color: var(--accent-fg);
+  box-shadow: none;
+}
+
+.tc-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.tc-hint {
+  white-space: nowrap;
+}
+
+@media (max-width: 380px) {
+  .tc-hint {
+    display: none;
+  }
+}
+
+.tc-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 23px;
+  padding: 0 0.55rem;
+  border: var(--bw, 1px) solid var(--border);
+  border-radius: var(--r-pill, 999px);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: var(--shadow-ctl, none);
+  transition:
+    transform 0.1s ease,
+    background-color 0.15s ease;
+}
+
+.tc-clear-btn:hover {
+  background: var(--surface-2);
+}
+
+.tc-clear-btn:active {
+  transform: var(--press, scale(0.97));
+}
+
+[data-skin='brutal'] .tc-clear-btn {
+  background: #ffd23f;
+  color: #111111;
+  font-weight: 800;
+}
+
+[data-skin='terminal'] .tc-clear-btn {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ---------- 实时读数条（单柱巡检 / 框选区间汇总） ---------- */
+.tc-readout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  padding: 0.5rem 0.65rem;
+  background: var(--surface-2);
+  border: 1px solid var(--line, var(--border));
+  border-radius: var(--r-ctl, 10px);
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+[data-skin='brutal'] .tc-readout {
+  border: var(--bw, 2px) solid var(--border);
+}
+
+[data-skin='terminal'] .tc-readout {
+  border-radius: 0;
+  transition: none;
+}
+
+.tc-readout[data-brush='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+[data-skin='brutal'] .tc-readout[data-brush='true'] {
+  border-color: var(--border);
+}
+
+.tc-readout-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.tc-ro-primary {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tc-ro-bucket {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.tc-ro-kpi {
+  font-family: var(--font-num, var(--font-body));
+  font-weight: var(--num-weight, 700);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 13.5px;
+  color: var(--accent);
+}
+
+[data-skin='brutal'] .tc-ro-kpi {
+  color: var(--text);
+}
+
+.tc-ro-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+  font-family: var(--font-num, var(--font-body));
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.tc-ro-delta[data-met='true'] {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+[data-skin='brutal'] .tc-ro-delta[data-met='true'] {
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1.5px solid var(--border);
+  background: #ffd23f;
+  color: #111111;
+}
+
+.tc-readout-groups {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.55rem;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tc-group-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  font-family: var(--font-num, var(--font-body));
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.tc-group-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.tc-group-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: var(--r-dot, 50%);
+  flex-shrink: 0;
+}
+
+[data-skin='brutal'] .tc-group-dot {
+  border: 1px solid var(--border);
+}
+
+[data-skin='terminal'] .tc-group-dot {
+  border-radius: 0;
+}
+
+/* ---------- 绘图主舞台 ---------- */
+.tc-plot-wrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 5px;
+  padding-top: 24px;
+}
+
+.tc-yaxis {
+  position: relative;
+  height: 172px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding-right: 2px;
+  font-family: var(--font-num, var(--font-body));
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.tc-plot {
+  position: relative;
+  height: 172px;
+  border-bottom: var(--bw, 1px) solid var(--border);
+  cursor: crosshair;
+  touch-action: pan-y;
+  outline: none;
+}
+
+.tc-plot:focus-visible {
+  box-shadow: 0 2px 0 var(--accent);
+}
+
+.tc-plot[data-mode='brush'] {
+  cursor: ew-resize;
+}
+
+.tc-gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--line, var(--border));
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+/* 空历史零学习时的温和提示（保持目标线与交互可用） */
+.tc-empty-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border: 1px dashed var(--border);
+  border-radius: var(--r-pill, 999px);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 6;
+}
+
+[data-skin='terminal'] .tc-empty-hint {
+  border-radius: 0;
+}
+
+/* 区间框选高亮窗 */
+.tc-brush-box {
+  position: absolute;
+  top: -6px;
+  bottom: 0;
+  left: var(--b-left, 0%);
+  width: var(--b-width, 0%);
+  background: var(--accent-soft);
+  border-left: 2px solid var(--accent);
+  border-right: 2px solid var(--accent);
+  border-top: 1px dashed var(--accent);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+  z-index: 2;
+}
+
+[data-skin='terminal'] .tc-brush-box {
+  transition: none;
+}
+
+.tc-brush-box[data-active='true'] {
+  opacity: 1;
+}
+
+/* 动量滑擦十字准星 */
+.tc-cross-v {
+  position: absolute;
+  top: -8px;
+  bottom: 0;
+  left: var(--cx, 50%);
+  width: 1px;
+  border-left: 1px dashed var(--text);
+  opacity: 0.46;
+  pointer-events: none;
+  z-index: 3;
+  transform: translateX(-0.5px);
+}
+
+.tc-cross-h {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--cy, 0%);
+  height: 1px;
+  border-top: 1px dotted var(--muted);
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.tc-cross-dot {
+  position: absolute;
+  left: var(--cx, 50%);
+  bottom: var(--cy, 0%);
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: var(--r-dot, 50%);
+  background: var(--accent);
+  border: 1.5px solid var(--surface);
+  pointer-events: none;
+  z-index: 7;
+}
+
+[data-skin='terminal'] .tc-cross-dot {
+  border-radius: 0;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+}
+
+.tc-plot[data-hide-cross='true'] .tc-cross-v,
+.tc-plot[data-hide-cross='true'] .tc-cross-h,
+.tc-plot[data-hide-cross='true'] .tc-cross-dot {
+  opacity: 0;
+}
+
+/* ---------- 14 个常驻柱槽（切周期零重挂载） ---------- */
+.tc-cols {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  gap: var(--tc-gap);
+  padding: 0 2px;
+}
+
+.tc-col {
+  position: relative;
+  flex: 1 1 0%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 0;
+  transition:
+    flex-grow 0.34s var(--tc-spring),
+    margin-left 0.34s var(--tc-spring),
+    opacity 0.2s ease;
+}
+
+.tc-col[data-unused='true'] {
+  flex: 0 0 0px;
+  opacity: 0;
+  pointer-events: none;
+  margin-left: calc(-1 * var(--tc-gap));
+}
+
+[data-skin='terminal'] .tc-col {
+  transition:
+    flex-grow 0.16s steps(4, end),
+    margin-left 0.16s steps(4, end),
+    opacity 0.12s steps(2, end);
+}
+
+/* 区间框选时压暗区间外的柱子 */
+.tc-cols[data-has-brush='true'] .tc-col:not([data-in-brush='true']):not([data-unused='true']) {
+  opacity: 0.26;
+}
+
+.tc-stack {
+  position: relative;
+  width: 100%;
+  max-width: 26px;
+  display: flex;
+  flex-direction: column-reverse;
+  border-radius: 4px 4px 0 0;
+  overflow: hidden;
+  opacity: 0.82;
+  transition:
+    opacity 0.16s ease,
+    transform 0.2s var(--tc-spring);
+}
+
+/* paper：温润圆顶帽 */
+[data-skin='paper'] .tc-stack {
+  border-radius: 5px 5px 0 0;
+}
+
+/* brutal：1.5px–2px 清脆描边 */
+[data-skin='brutal'] .tc-stack {
+  border: 1.5px solid var(--border);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  opacity: 0.88;
+}
+
+[data-skin='brutal'] .tc-stack[data-empty='true'] {
+  border-width: 0;
+}
+
+/* terminal：0px 圆角，零模糊，离散分步 */
+[data-skin='terminal'] .tc-stack {
+  border-radius: 0;
+  transition: opacity 0.12s steps(2, end);
+}
+
+/* 达标柱自动提亮饱和度与顶部强调帽 */
+.tc-col[data-over-goal='true'] .tc-stack {
+  opacity: 1;
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+[data-skin='paper'] .tc-col[data-over-goal='true'] .tc-stack {
+  filter: saturate(1.1) brightness(1.03);
+}
+
+[data-skin='brutal'] .tc-col[data-over-goal='true'] .tc-stack {
+  opacity: 1;
+  filter: saturate(1.08);
+  box-shadow: 2px 0 0 var(--border);
+}
+
+[data-skin='terminal'] .tc-col[data-over-goal='true'] .tc-stack {
+  filter: none;
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+/* 当前滑擦激活柱描边 */
+.tc-col[data-active='true'] .tc-stack:not([data-empty='true']) {
+  opacity: 1;
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+[data-skin='brutal'] .tc-col[data-active='true'] .tc-stack:not([data-empty='true']) {
+  transform: translateY(-1px);
+}
+
+[data-skin='terminal'] .tc-col[data-active='true'] .tc-stack:not([data-empty='true']) {
+  outline: 1px solid var(--text);
+  outline-offset: 1px;
+}
+
+.tc-seg {
+  width: 100%;
+  min-height: 0;
+}
+
+[data-skin='paper'] .tc-seg[data-top='true'] {
+  border-radius: 4px 4px 0 0;
+}
+
+[data-skin='brutal'] .tc-seg[data-nonzero='true']:not([data-top='true']) {
+  border-top: 1.5px solid var(--border);
+}
+
+[data-skin='terminal'] .tc-seg {
+  border-radius: 0;
+}
+
+/* ---------- 峰值皇冠徽章（边缘防裁切对齐） ---------- */
+.tc-peak-crown {
+  position: absolute;
+  bottom: calc(var(--sum-pct, 0%) + 5px);
+  left: 50%;
+  transform: translateX(-50%) scale(0);
+  transform-origin: bottom center;
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+  padding: 2px 6.5px;
+  border-radius: var(--r-pill, 999px);
+  background: var(--accent-fill);
+  color: var(--accent-fg);
+  border: 1px solid var(--border);
+  font-family: var(--font-num, var(--font-body));
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 8;
+  transition:
+    transform 0.32s var(--tc-crown-ease),
+    opacity 0.18s ease;
+}
+
+.tc-col[data-edge='start'] .tc-peak-crown {
+  left: 0;
+  transform: translateX(0) scale(0);
+  transform-origin: bottom left;
+}
+
+.tc-col[data-edge='end'] .tc-peak-crown {
+  left: auto;
+  right: 0;
+  transform: translateX(0) scale(0);
+  transform-origin: bottom right;
+}
+
+.tc-col[data-peak='true'] .tc-peak-crown {
+  transform: translateX(-50%) scale(1);
+  opacity: 1;
+}
+
+.tc-col[data-peak='true'][data-edge='start'] .tc-peak-crown,
+.tc-col[data-peak='true'][data-edge='end'] .tc-peak-crown {
+  transform: translateX(0) scale(1);
+}
+
+[data-skin='brutal'] .tc-peak-crown {
+  background: #ffd23f;
+  color: #111111;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 var(--border);
+  font-weight: 800;
+}
+
+[data-skin='terminal'] .tc-peak-crown {
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  box-shadow: none;
+  transition: opacity 0.12s steps(2, end);
+}
+
+/* ---------- 周期均值虚线 + 可上下拖动目标基准线 ---------- */
+.tc-ref-avg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--avg-pct, 0%);
+  border-top: 1.5px dotted var(--muted);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.tc-ref-avg[data-hidden='true'] {
+  opacity: 0;
+}
+
+.tc-ref-avg-tag {
+  position: absolute;
+  left: 4px;
+  top: -16px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  color: var(--muted);
+  font-family: var(--font-num, var(--font-body));
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 10px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+[data-skin='terminal'] .tc-ref-avg-tag {
+  border-radius: 0;
+  background: var(--surface);
+  border: 1px dotted var(--border);
+}
+
+.tc-ref-goal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--goal-pct, 50%);
+  border-top: 1.5px dashed var(--accent);
+  pointer-events: none;
+  z-index: 9;
+  transition: bottom 0.18s var(--tc-spring);
+}
+
+.tc-ref-goal[data-dragging='true'] {
+  transition: none;
+}
+
+[data-skin='brutal'] .tc-ref-goal {
+  border-top: 2px dashed var(--border);
+}
+
+[data-skin='terminal'] .tc-ref-goal {
+  transition: bottom 0.12s steps(4, end);
+}
+
+[data-skin='terminal'] .tc-ref-goal[data-dragging='true'] {
+  transition: none;
+}
+
+.tc-goal-handle {
+  position: absolute;
+  right: 2px;
+  top: -11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 21px;
+  padding: 0 7px;
+  border: var(--bw, 1px) solid var(--accent);
+  border-radius: var(--r-pill, 999px);
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: var(--shadow-ctl, 0 1px 4px rgba(0, 0, 0, 0.1));
+  font-family: var(--font-num, var(--font-body));
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: ns-resize;
+  pointer-events: auto;
+  touch-action: none;
+  transition:
+    transform 0.12s ease,
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.tc-goal-grip {
+  opacity: 0.78;
+  transition: opacity 0.14s ease;
+}
+
+.tc-goal-handle:hover .tc-goal-grip,
+.tc-goal-handle[data-dragging='true'] .tc-goal-grip {
+  opacity: 1;
+}
+
+[data-skin='brutal'] .tc-goal-grip {
+  opacity: 1;
+}
+
+[data-skin='terminal'] .tc-goal-grip {
+  transition: none;
+}
+
+[data-skin='brutal'] .tc-goal-handle {
+  background: #ffd23f;
+  color: #111111;
+  border: 2px solid var(--border);
+  box-shadow: 2px 2px 0 var(--border);
+  font-weight: 800;
+}
+
+[data-skin='terminal'] .tc-goal-handle {
+  border-radius: 0;
+  box-shadow: none;
+  transition: none;
+}
+
+.tc-goal-handle[data-dragging='true'] {
+  transform: scale(1.05);
+  background: var(--accent-fill);
+  color: var(--accent-fg);
+}
+
+[data-skin='brutal'] .tc-goal-handle[data-dragging='true'] {
+  background: #ffd23f;
+  color: #111111;
+}
+
+[data-skin='terminal'] .tc-goal-handle[data-dragging='true'] {
+  transform: none;
+}
+
+/* ---------- X 轴 14 个常驻刻度槽 ---------- */
+.tc-xaxis {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 5px;
+}
+
+.tc-xlabels {
+  display: flex;
+  gap: var(--tc-gap);
+  padding: 0 2px;
+}
+
+.tc-xlabel {
+  position: relative;
+  flex: 1 1 0%;
+  min-width: 0;
+  height: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-num, var(--font-body));
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: visible;
+  transition:
+    flex-grow 0.34s var(--tc-spring),
+    margin-left 0.34s var(--tc-spring),
+    opacity 0.16s ease,
+    color 0.14s ease;
+}
+
+.tc-xlabel[data-unused='true'] {
+  flex: 0 0 0px;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  margin-left: calc(-1 * var(--tc-gap));
+}
+
+.tc-xlabel[data-hidden='true'] {
+  opacity: 0;
+}
+
+.tc-xlabel[data-active='true'] {
+  opacity: 1;
+  color: var(--text);
+  font-weight: 700;
+}
+
+[data-skin='terminal'] .tc-xlabel {
+  transition: none;
+}

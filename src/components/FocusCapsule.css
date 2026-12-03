@@ -1,0 +1,545 @@
+/* =====================================================================
+   #04 (04-capsule) · 跨页水滴分离悬浮专注胶囊 (Merge Drops Focus Capsule)
+   三套皮肤 × 深浅双模适配：
+   - paper: 暖墨胶囊 (999px) + 衬线等宽数字 + SVG 水滴融合拉丝桥
+   - brutal: 2px 硬描边 + 4px 硬偏移阴影 + 科目色填充 + 弹性过冲水滴分离
+   - terminal: 零模糊、零圆角、零 SVG 滤镜，steps(4) 离散 TUI 状态条弹出
+   ===================================================================== */
+
+.fc-dock {
+  position: fixed;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 3.25rem);
+  left: 0;
+  z-index: 41;
+  pointer-events: none;
+}
+
+[data-skin='brutal'] .fc-dock {
+  right: 1rem;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 0.7rem + 3.25rem + 4px);
+  left: 1rem;
+}
+
+.fc-dock-inner {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 0 0.75rem 0.5rem;
+}
+
+[data-skin='brutal'] .fc-dock-inner {
+  max-width: 28rem;
+  padding: 0 0 0.55rem;
+}
+
+[data-skin='terminal'] .fc-dock-inner {
+  padding: 0 0.5rem 0.35rem;
+}
+
+/* ---------- SVG Metaball 水滴连接桥层（仅在分离/吸回/下拉临界时挂载激活，静止态隐藏且绝不模糊文字） ---------- */
+.fc-goo-svg {
+  position: absolute;
+  left: 0;
+  bottom: -36px;
+  width: 100%;
+  height: 112px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+
+[data-skin='terminal'] .fc-goo-svg {
+  display: none !important;
+}
+
+.fc-goo-drop {
+  fill: var(--accent-fill, #2c2722);
+}
+
+[data-skin='brutal'] .fc-goo-drop {
+  fill: var(--c-fill, var(--accent-fill));
+}
+
+/* ---------- 悬浮专注胶囊主体（文字始终无模糊滤镜，保持亚像素锐利） ---------- */
+.focus-capsule {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  padding: 0.28rem 0.38rem 0.28rem 0.55rem;
+  border-radius: 999px;
+  background: var(--accent-fill);
+  color: var(--accent-fg);
+  border: 1px solid color-mix(in srgb, var(--c, var(--accent)) 32%, var(--border));
+  box-shadow:
+    0 12px 28px -10px rgba(44, 39, 34, 0.38),
+    0 2px 6px rgba(44, 39, 34, 0.14);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform, opacity;
+}
+
+[data-mode='dark'][data-skin='paper'] .focus-capsule,
+[data-mode='dark'] [data-skin='paper'] .focus-capsule {
+  box-shadow:
+    0 14px 32px -10px rgba(0, 0, 0, 0.72),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.focus-capsule:active,
+.focus-capsule[data-dragging] {
+  cursor: grabbing;
+}
+
+.focus-capsule[data-merging] {
+  pointer-events: none;
+}
+
+/* 新粗野：2px 硬描边 + 硬偏移阴影 + 科目色亮块 */
+[data-skin='brutal'] .focus-capsule {
+  padding: 0.28rem 0.36rem 0.28rem 0.55rem;
+  border-radius: 999px;
+  background: var(--c-fill, var(--accent-fill));
+  color: #111111;
+  border: 2px solid var(--border);
+  box-shadow: 4px 4px 0 var(--border);
+  font-weight: 800;
+}
+
+[data-skin='brutal'] .focus-capsule[data-dragging] {
+  box-shadow: 6px 6px 0 var(--border);
+}
+
+[data-skin='brutal'] .focus-capsule[data-snap-ready] {
+  box-shadow: 2px 2px 0 var(--border);
+}
+
+/* 终端极客：零圆角、零阴影、零模糊滤镜，地道 TUI 状态栏块 */
+[data-skin='terminal'] .focus-capsule,
+.focus-capsule.focus-capsule-tui {
+  gap: 0;
+  padding: 0.28rem 0.5rem;
+  border-radius: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--c-ink, var(--border));
+  box-shadow: none;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+[data-skin='terminal'] .focus-capsule[data-state='paused'] {
+  border-color: var(--border);
+}
+
+[data-skin='terminal'] .focus-capsule[data-over] {
+  border-color: var(--danger);
+}
+
+[data-skin='terminal'] .focus-capsule[data-phase='detaching'] {
+  animation: fc-tui-pop 0.16s steps(4, end) both;
+}
+
+[data-skin='terminal'] .focus-capsule[data-phase='merging'] {
+  animation: fc-tui-sink 0.14s steps(4, end) forwards;
+}
+
+@keyframes fc-tui-pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fc-tui-sink {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* ---------- 胶囊内部分区与按钮（均为真实 <button>，无嵌套按钮，全部不换行） ---------- */
+.fc-body {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.12rem 0.28rem 0.12rem 0.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: inherit;
+}
+
+.fc-body:focus-visible,
+.fc-ctl:focus-visible,
+.fc-jump:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.fc-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--c, var(--accent));
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--c, var(--accent)) 30%, transparent);
+  animation: fc-dot-pulse 1.8s ease-in-out infinite;
+}
+
+.focus-capsule[data-state='paused'] .fc-dot {
+  background: transparent;
+  border: 1.75px solid currentColor;
+  box-shadow: none;
+  opacity: 0.68;
+  animation: none;
+}
+
+.focus-capsule[data-over] .fc-dot {
+  background: var(--danger);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--danger) 32%, transparent);
+}
+
+[data-skin='brutal'] .fc-dot {
+  background: var(--c, var(--accent));
+  box-shadow: 0 0 0 1.5px var(--border);
+  animation: none;
+}
+
+[data-skin='brutal'] .focus-capsule[data-state='paused'] .fc-dot {
+  background: var(--surface);
+  border: 0;
+  opacity: 1;
+}
+
+[data-skin='brutal'] .focus-capsule[data-over] .fc-dot {
+  background: var(--danger);
+  box-shadow: 0 0 0 1.5px var(--border);
+}
+
+@keyframes fc-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.62;
+    transform: scale(0.88);
+  }
+}
+
+.fc-subj {
+  flex-shrink: 0;
+  max-width: 7.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+}
+
+[data-skin='brutal'] .fc-subj {
+  font-weight: 800;
+}
+
+.fc-time {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-family: var(--font-num);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+[data-skin='paper'] .fc-time {
+  font-weight: 600;
+}
+
+/* 模拟考试超时 +MM:SS：使用 --danger 醒目标红，兼顾浅色与深色胶囊底色对比度 */
+.focus-capsule[data-over] .fc-time {
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--danger);
+  font-weight: 800;
+}
+
+[data-skin='brutal'] .focus-capsule[data-over] .fc-time {
+  border: 1.5px solid var(--border);
+}
+
+[data-skin='terminal'] .focus-capsule[data-over] .fc-time {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--danger);
+}
+
+.fc-paused-tag {
+  flex-shrink: 0;
+  padding: 0.08rem 0.38rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 15%, transparent);
+  font-size: 10.5px;
+  font-weight: 600;
+  opacity: 0.86;
+  white-space: nowrap;
+}
+
+[data-skin='brutal'] .fc-paused-tag {
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  opacity: 1;
+  font-weight: 800;
+}
+
+.fc-divider {
+  width: 1px;
+  height: 0.95rem;
+  margin: 0 0.1rem;
+  flex-shrink: 0;
+  background: currentColor;
+  opacity: 0.22;
+}
+
+[data-skin='brutal'] .fc-divider {
+  width: 1.5px;
+  background: var(--border);
+  opacity: 0.35;
+}
+
+.fc-ctl,
+.fc-jump {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22rem;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  color: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease,
+    transform 0.1s ease;
+}
+
+.fc-ctl {
+  height: 1.65rem;
+  padding: 0 0.55rem;
+}
+
+.fc-jump {
+  width: 1.65rem;
+  height: 1.65rem;
+  padding: 0;
+  font-size: 12.5px;
+}
+
+.fc-ctl:hover,
+.fc-jump:hover {
+  background: color-mix(in srgb, currentColor 24%, transparent);
+}
+
+.fc-ctl:active,
+.fc-jump:active {
+  transform: scale(0.93);
+}
+
+[data-skin='brutal'] .fc-ctl,
+[data-skin='brutal'] .fc-jump {
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  box-shadow: 1.5px 1.5px 0 var(--border);
+  font-weight: 800;
+}
+
+[data-skin='brutal'] .fc-ctl:hover,
+[data-skin='brutal'] .fc-jump:hover {
+  background: var(--accent-fill);
+  color: var(--accent-fg);
+}
+
+[data-skin='brutal'] .fc-ctl:active,
+[data-skin='brutal'] .fc-jump:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: none;
+}
+
+/* ---------- 终端极客 TUI 专属字符排版 ---------- */
+.focus-capsule-tui .fc-tui-br {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.focus-capsule-tui .fc-body {
+  gap: 0;
+  padding: 0 0.15rem;
+  border-radius: 0;
+}
+
+.focus-capsule-tui .fc-body:hover .fc-subj,
+.focus-capsule-tui .fc-jump:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.focus-capsule-tui .fc-tui-dot {
+  color: var(--c-ink, var(--accent));
+  animation: fc-tui-blink 1.2s steps(2, end) infinite;
+}
+
+.focus-capsule-tui[data-state='paused'] .fc-tui-dot {
+  color: var(--muted);
+  animation: none;
+}
+
+.focus-capsule-tui[data-over] .fc-tui-dot {
+  color: var(--danger);
+}
+
+@keyframes fc-tui-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.focus-capsule-tui .fc-subj {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.focus-capsule-tui .fc-time {
+  font-size: 12px;
+  color: var(--c-ink, var(--accent));
+  font-weight: 700;
+}
+
+.focus-capsule-tui[data-state='paused'] .fc-time {
+  color: var(--text);
+}
+
+.focus-capsule-tui .fc-tui-paused {
+  padding: 0 0.25rem;
+  background: var(--surface-3);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.focus-capsule-tui .fc-sep {
+  color: var(--faint);
+  white-space: pre;
+}
+
+.focus-capsule-tui .fc-ctl,
+.focus-capsule-tui .fc-jump {
+  width: auto;
+  height: auto;
+  padding: 0.08rem 0.24rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--accent);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.focus-capsule-tui .fc-ctl:hover,
+.focus-capsule-tui .fc-jump:hover {
+  background: var(--accent-soft);
+}
+
+.focus-capsule-tui .fc-ctl:active,
+.focus-capsule-tui .fc-jump:active {
+  transform: translateY(1px);
+}
+
+/* ---------- 与 TabBar 第 1 槽位（计时）的锚点水滴协调 ---------- */
+.tab[data-tab-timer] .tab-live.c {
+  background: var(--c-mark, var(--accent));
+}
+
+[data-skin='brutal'] .tab[data-tab-timer] .tab-live.c {
+  background: var(--c, var(--danger));
+}
+
+.tab[data-tab-timer] .tab-live[data-paused] {
+  animation: none;
+  opacity: 0.48;
+}
+
+@media (max-width: 380px) {
+  .focus-capsule {
+    font-size: 12px;
+    padding: 0.24rem 0.32rem 0.24rem 0.46rem;
+  }
+  .fc-time {
+    font-size: 12.5px;
+  }
+  .fc-ctl {
+    padding: 0 0.45rem;
+    font-size: 11px;
+  }
+  [data-skin='terminal'] .focus-capsule,
+  .focus-capsule.focus-capsule-tui {
+    font-size: 11px;
+    padding: 0.24rem 0.36rem;
+  }
+  .focus-capsule-tui .fc-time,
+  .focus-capsule-tui .fc-ctl,
+  .focus-capsule-tui .fc-jump {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-capsule,
+  .fc-dot,
+  .focus-capsule-tui .fc-tui-dot {
+    animation: none !important;
+    transition: none !important;
+  }
+}

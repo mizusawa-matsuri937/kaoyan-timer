@@ -1,11 +1,23 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { DownloadRingButton, PaperPlaneSyncButton, TokenStrengthInput } from '../components/ActionFeedback'
+import { useEffect, useState, type ReactNode } from 'react'
+import {
+  CopySummaryButton,
+  DownloadRingButton,
+  ImportTrayButton,
+  PaperPlaneSyncButton,
+  SaveSyncButton,
+  SignalReturnCloud,
+  TokenStrengthInput,
+} from '../components/ActionFeedback'
 import { HoldConfirmButton } from '../components/ConfirmControls'
-import { IconCloud } from '../components/icons'
 import { NotchSlider } from '../components/NotchSlider'
-import { SkinPicker } from '../components/SkinPicker'
+import { HueOrbitCard, SkinPicker } from '../components/SkinPicker'
 import { Button, SectionTitle, Sheet, Toggle } from '../components/ui'
-import { dayKey } from '../domain/dates'
+import { streaks, withLive, type Daily } from '../domain/aggregate'
+import { dayKey, diffDays } from '../domain/dates'
+import { formatDuration, hours1 } from '../domain/format'
+import { getSubject } from '../domain/subjects'
+import { liveSegments } from '../domain/timer'
+import { useBaseDaily } from '../hooks/useStats'
 import { wakeLockSupported } from '../hooks/useWakeLock'
 import {
   exportBackupText,
@@ -30,6 +42,26 @@ function Row({ label, children, hint }: { label: string; children: ReactNode; hi
   )
 }
 
+export function formatKaoyanStudySummary(daily: Daily, today: string, examDate: string): string {
+  let totalMs = 0
+  for (const st of daily.values()) totalMs += st.total
+  const streakDays = streaks(daily, today).current
+  const todayStat = daily.get(today)
+  const todayMs = todayStat?.total ?? 0
+  const topSubjects = todayStat
+    ? Object.entries(todayStat.bySubject)
+        .filter(([, ms]) => ms > 0)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([sid, ms]) => `${getSubject(sid)?.short ?? sid} ${formatDuration(ms)}`)
+        .join(' / ')
+    : ''
+  const todayText = todayMs > 0 ? `${formatDuration(todayMs)}${topSubjects ? `（${topSubjects}）` : ''}` : '0m'
+  const daysLeft = diffDays(today, examDate)
+  const examText = daysLeft > 0 ? `距初试 ${daysLeft} 天` : daysLeft === 0 ? '今日初试' : '初试已结束'
+  return `累计学习 ${hours1(totalMs)}h · 连续打卡 ${streakDays} 天 · 今日已学 ${todayText} · ${examText}`
+}
+
 const OVERTIME_OPTIONS = [2, 3, 4, 5, 6, 8] as const
 
 const STATUS_TEXT: Record<SyncStatus, string> = {
@@ -50,7 +82,9 @@ export function SettingsPage() {
   const sync = useApp((s) => s.sync)
   const cfg = useApp((s) => s.syncConfig)
   const persisted = useApp((s) => s.persisted)
+  const active = useApp((s) => s.active)
   const count = useApp((s) => s.sessions.filter((x) => !x.deleted).length)
+  const baseDaily = useBaseDaily()
 
   const [owner, setOwner] = useState(cfg?.owner ?? '')
   const [repo, setRepo] = useState(cfg?.repo ?? 'kaoyan-data')
@@ -70,7 +104,6 @@ export function SettingsPage() {
       return next
     })
   }
-  const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     navigator.storage?.estimate?.().then((e) => {
@@ -84,9 +117,13 @@ export function SettingsPage() {
     return () => clearTimeout(timer)
   }, [pastedToken])
 
-  const saveCfg = async () => {
-    if (!owner.trim() || !repo.trim() || !token.trim()) return showToast('请填写用户名、仓库名和 Token', 'error')
+  const saveCfg = async (): Promise<boolean> => {
+    if (!owner.trim() || !repo.trim() || !token.trim()) {
+      showToast('请填写用户名、仓库名和 Token', 'error')
+      return false
+    }
     await setSyncConfig({ owner: owner.trim(), repo: repo.trim(), token: token.trim(), path: path.trim() || 'data.json' })
+    return true
   }
 
   const doExport = async () => {
@@ -109,17 +146,23 @@ export function SettingsPage() {
     setTimeout(() => URL.revokeObjectURL(url), 5000)
   }
 
-  const doImport = async (f: File) => {
+  const doImport = async (f: File): Promise<number | null> => {
     try {
       const n = await importBackupText(await f.text())
       showToast(n ? `已导入 ${n} 条记录` : '没有新的记录需要导入', 'success')
+      return n
     } catch (e) {
       showToast(`导入失败：${(e as Error).message}`, 'error')
+      return null
     }
   }
 
-  const statusColor =
-    sync.status === 'ok' ? 'var(--accent)' : sync.status === 'error' ? 'var(--danger)' : 'var(--muted)'
+  const buildStudySummary = () => {
+    const nowTs = Date.now()
+    const today = dayKey(nowTs)
+    const daily = active ? withLive(baseDaily, active.subjectId, liveSegments(active, nowTs)) : baseDaily
+    return formatKaoyanStudySummary(daily, today, settings.examDate)
+  }
 
   return (
     <div className="px-4 pb-8">
@@ -185,6 +228,7 @@ export function SettingsPage() {
 
       <SectionTitle>外观</SectionTitle>
       <SkinPicker />
+      <HueOrbitCard />
 
       <SectionTitle>考研</SectionTitle>
       <div className="card rows px-4">
@@ -223,20 +267,15 @@ export function SettingsPage() {
             />
           </div>
         </div>
-        {wakeLockSupported && (
-          <Row label="计时时屏幕常亮">
-            <Toggle label="计时时屏幕常亮" on={settings.keepAwake} onChange={(v) => updateSettings({ keepAwake: v })} />
-          </Row>
-        )}
+        <Row
+          label="计时时屏幕常亮"
+          hint={wakeLockSupported ? undefined : '当前浏览器不支持常亮锁，设置将在支持的设备上生效'}
+        >
+          <Toggle label="计时时屏幕常亮" on={settings.keepAwake} onChange={(v) => void updateSettings({ keepAwake: v })} />
+        </Row>
       </div>
 
-      <SectionTitle
-        right={
-          <span className="flex items-center gap-1 text-xs font-medium" style={{ color: statusColor }}>
-            <IconCloud size={14} /> {STATUS_TEXT[sync.status]}
-          </span>
-        }
-      >
+      <SectionTitle right={<SignalReturnCloud status={sync.status} statusText={STATUS_TEXT[sync.status]} />}>
         GitHub 自动备份
       </SectionTitle>
       <div className="card p-4">
@@ -287,9 +326,12 @@ export function SettingsPage() {
           />
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2.5">
-          <Button onClick={saveCfg} disabled={sync.status === 'syncing'}>
-            {cfg ? '保存并同步' : '开启备份'}
-          </Button>
+          <SaveSyncButton
+            label={cfg ? '保存并同步' : '开启备份'}
+            doneLabel="已保存同步 ✓"
+            syncStatus={sync.status}
+            onClick={saveCfg}
+          />
           <PaperPlaneSyncButton
             variant="secondary"
             label="立即同步"
@@ -344,21 +386,17 @@ export function SettingsPage() {
             {persisted ? '已开启' : '未授予'}
           </span>
         </Row>
-        <div className="grid grid-cols-2 gap-2.5 py-3">
-          <DownloadRingButton label="导出备份" onDownload={doExport} />
-          <Button variant="secondary" onClick={() => fileRef.current?.click()}>
-            导入备份
-          </Button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (f) void doImport(f)
-              e.target.value = ''
-            }}
+        <div className="py-3 space-y-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
+            <DownloadRingButton label="导出备份" onDownload={doExport} />
+            <ImportTrayButton label="导入备份" onImportFile={doImport} />
+          </div>
+          <CopySummaryButton
+            className="w-full"
+            label="复制今日学习战报"
+            doneLabel="已复制战报 ✓"
+            getSummaryText={buildStudySummary}
+            onCopied={() => showToast('已复制学习战报到剪贴板', 'success')}
           />
         </div>
       </div>

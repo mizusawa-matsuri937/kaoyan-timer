@@ -5,8 +5,10 @@ import './index.css'
 import './motion.css'
 import { initSkin } from './skin'
 import { init, installGlobalListeners } from './store'
+import { initSubjectPalette } from './subjectPalette'
 
 initSkin()
+initSubjectPalette()
 installGlobalListeners()
 void init().then(async () => {
   if (import.meta.env.DEV && import.meta.env.MODE !== 'test') {
