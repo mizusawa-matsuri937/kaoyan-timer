@@ -213,7 +213,7 @@ export function SessionEditor({ target, onClose }: { target: EditorTarget; onClo
                     <div className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-2 text-sm">
                       <span className="text-muted">开始</span>
                       <DateTimeField
-                        className="!bg-card"
+                        className="bg-card!"
                         value={r.start}
                         onChange={(e) => {
                           if (shake?.idx === i) setShake(null)
@@ -222,7 +222,7 @@ export function SessionEditor({ target, onClose }: { target: EditorTarget; onClo
                       />
                       <span className="text-muted">结束</span>
                       <DateTimeField
-                        className="!bg-card"
+                        className="bg-card!"
                         value={r.end}
                         onChange={(e) => {
                           if (shake?.idx === i) setShake(null)

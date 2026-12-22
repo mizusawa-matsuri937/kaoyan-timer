@@ -16,7 +16,8 @@ type GoalsByDay = Record<string, DailyGoal[]>
 
 const STORAGE_KEY_V2 = 'kaoyan.dailyGoals.v2'
 const STORAGE_KEY_V1 = 'kaoyan.dailyGoals.v1'
-const MAX_GOALS_PER_DAY = 6
+export const MAX_GOALS_PER_DAY = 6
+export const MAX_GOAL_TEXT_LENGTH = 28
 const MAX_DAYS_RETAINED = 400
 const EMPTY_GOALS: DailyGoal[] = []
 const listeners = new Set<() => void>()
@@ -101,7 +102,7 @@ export function getGoalsForDay(day: string): DailyGoal[] {
 }
 
 export function addGoalForDay(day: string, text: string): boolean {
-  const clean = text.trim().slice(0, 28)
+  const clean = text.trim().slice(0, MAX_GOAL_TEXT_LENGTH)
   if (!clean) return false
   const cur = cache[day] ?? EMPTY_GOALS
   if (cur.length >= MAX_GOALS_PER_DAY) return false
@@ -150,7 +151,7 @@ export function seedGoalsByDay(byDay: Record<string, Array<{ text: string; done?
   for (const [day, list] of Object.entries(byDay)) {
     const clean: DailyGoal[] = list.slice(0, MAX_GOALS_PER_DAY).map((it, idx) => ({
       id: `seed-${day}-${idx}-${stamp}`,
-      text: it.text.trim().slice(0, 28),
+      text: it.text.trim().slice(0, MAX_GOAL_TEXT_LENGTH),
       done: !!it.done,
     }))
     if (clean.length > 0) next[day] = clean

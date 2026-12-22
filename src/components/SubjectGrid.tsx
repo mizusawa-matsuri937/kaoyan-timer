@@ -314,7 +314,7 @@ export const SubjectGrid = memo(function SubjectGrid({
                         disabled={gIdx === 0}
                         onClick={() => moveGroup(g.id, -1)}
                         aria-label={`${g.name} 上移`}
-                        className="day-ring-step !h-6 !w-6 !text-xs disabled:opacity-35"
+                        className="day-ring-step h-6! w-6! text-xs! disabled:opacity-35"
                       >
                         ↑
                       </button>
@@ -323,7 +323,7 @@ export const SubjectGrid = memo(function SubjectGrid({
                         disabled={gIdx === dailyGroups.length - 1}
                         onClick={() => moveGroup(g.id, 1)}
                         aria-label={`${g.name} 下移`}
-                        className="day-ring-step !h-6 !w-6 !text-xs disabled:opacity-35"
+                        className="day-ring-step h-6! w-6! text-xs! disabled:opacity-35"
                       >
                         ↓
                       </button>
