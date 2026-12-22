@@ -27,7 +27,7 @@ export function UpdatePrompt() {
           <button className="text-sm text-muted" onClick={() => setNeedRefresh(false)}>
             稍后
           </button>
-          <button className="btn btn-primary !px-3 !py-1.5 text-sm" onClick={() => void updateServiceWorker(true)}>
+          <button className="btn btn-primary px-3! py-1.5! text-sm" onClick={() => void updateServiceWorker(true)}>
             更新
           </button>
         </motion.div>

@@ -538,7 +538,7 @@ export const Heatmap = memo(function Heatmap({
             {tipInfo.topColors.length > 0 && (
               <span className="ml-0.5 inline-flex items-center gap-1">
                 {tipInfo.topColors.map((c, idx) => (
-                  <i key={idx} className="c dot !h-1.5 !w-1.5" style={tint(c)} />
+                  <i key={idx} className="c dot h-1.5! w-1.5!" style={tint(c)} />
                 ))}
               </span>
             )}

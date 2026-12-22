@@ -235,7 +235,7 @@ export function SettingsPage() {
         <Row label="初试日期">
           <input
             type="date"
-            className="field !w-auto !py-1.5 text-right"
+            className="field w-auto! py-1.5! text-right"
             value={dateDraft.examDate ?? settings.examDate}
             onChange={(e) => setDateDraft((current) => ({ ...current, examDate: e.target.value }))}
             onBlur={(e) => commitDate('examDate', e.currentTarget.value)}
@@ -244,7 +244,7 @@ export function SettingsPage() {
         <Row label="备考开始日期" hint="热度表从这天开始">
           <input
             type="date"
-            className="field !w-auto !py-1.5 text-right"
+            className="field w-auto! py-1.5! text-right"
             value={dateDraft.startDate ?? settings.startDate}
             onChange={(e) => setDateDraft((current) => ({ ...current, startDate: e.target.value }))}
             onBlur={(e) => commitDate('startDate', e.currentTarget.value)}

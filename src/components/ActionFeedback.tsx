@@ -307,7 +307,7 @@ export function TokenStrengthInput({
     <div className="token-strength" style={{ '--token-tone': tone } as CSSProperties}>
       <div className="field-token-wrap">
         <input
-          className="field !pr-20"
+          className="field pr-20!"
           type={show ? 'text' : 'password'}
           placeholder="Fine-grained Token（github_pat_…）"
           value={value}
