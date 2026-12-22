@@ -12,12 +12,6 @@ export function parseDay(key: string): Date {
   return new Date(y, m - 1, d)
 }
 
-export function startOfDay(ts: number): number {
-  const d = new Date(ts)
-  d.setHours(0, 0, 0, 0)
-  return d.getTime()
-}
-
 /** 下一个本地午夜 */
 export function nextMidnight(ts: number): number {
   const d = new Date(ts)
@@ -52,13 +46,6 @@ export function startOfWeek(key: string): string {
 
 export function startOfMonth(key: string): string {
   return key.slice(0, 8) + '01'
-}
-
-export function eachDay(from: string, to: string): string[] {
-  const out: string[] = []
-  const n = diffDays(from, to)
-  for (let i = 0; i <= n; i++) out.push(addDays(from, i))
-  return out
 }
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
