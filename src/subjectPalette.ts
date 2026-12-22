@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
-import type { GroupId } from './domain/subjects'
+import { DEFAULT_GROUP_HEX, DEFAULT_SUBJECT_HEX, type GroupId } from './domain/subjects'
+
+export { DEFAULT_GROUP_HEX, DEFAULT_SUBJECT_HEX }
 
 export const PALETTE_STORAGE_KEY = 'kaoyan.subjectPalette.v1'
 
@@ -13,30 +15,6 @@ export const DEFAULT_GROUP_HUES: Record<GroupId, HueStep> = {
   math: 60,
   english: 210,
   politics: 30,
-}
-
-/** 未定制时 100% 保持应用出厂 HEX 代表色 */
-export const DEFAULT_GROUP_HEX: Record<GroupId, string> = {
-  cs408: '#6366f1',
-  math: '#f59e0b',
-  english: '#0ea5e9',
-  politics: '#ef4444',
-}
-
-export const DEFAULT_SUBJECT_HEX: Record<string, string> = {
-  ds: '#6366f1',
-  co: '#8b5cf6',
-  os: '#a855f7',
-  cn: '#3b82f6',
-  'mock-408': '#d946ef',
-  calc: '#f59e0b',
-  la: '#f97316',
-  prob: '#eab308',
-  'mock-math': '#84cc16',
-  english: '#0ea5e9',
-  'mock-english': '#14b8a6',
-  politics: '#ef4444',
-  'mock-politics': '#ec4899',
 }
 
 /**

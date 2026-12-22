@@ -4,7 +4,12 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { buildDaily, HOUR } from '../domain/aggregate'
-import { GROUPS, SUBJECTS } from '../domain/subjects'
+import {
+  DEFAULT_GROUP_HEX as DOMAIN_DEFAULT_GROUP_HEX,
+  DEFAULT_SUBJECT_HEX as DOMAIN_DEFAULT_SUBJECT_HEX,
+  GROUPS,
+  SUBJECTS,
+} from '../domain/subjects'
 import type { Session } from '../domain/types'
 import { formatKaoyanStudySummary } from '../pages/SettingsPage'
 import {
@@ -94,10 +99,14 @@ describe('OKLCH 12色均匀科目调色盘 (subjectPalette)', () => {
   })
 
   it('GROUPS 与 SUBJECTS 全部绑定 --grp-* / --sub-* CSS 变量并携带出厂 HEX 兜底', () => {
+    expect(DEFAULT_GROUP_HEX).toBe(DOMAIN_DEFAULT_GROUP_HEX)
+    expect(DEFAULT_SUBJECT_HEX).toBe(DOMAIN_DEFAULT_SUBJECT_HEX)
     for (const g of GROUPS) {
+      expect(DEFAULT_GROUP_HEX[g.id]).toMatch(/^#[0-9a-f]{6}$/)
       expect(g.color).toBe(`var(--grp-${g.id}, ${DEFAULT_GROUP_HEX[g.id]})`)
     }
     for (const s of SUBJECTS) {
+      expect(DEFAULT_SUBJECT_HEX[s.id]).toMatch(/^#[0-9a-f]{6}$/)
       expect(s.color).toBe(`var(--sub-${s.id}, ${DEFAULT_SUBJECT_HEX[s.id]})`)
     }
   })

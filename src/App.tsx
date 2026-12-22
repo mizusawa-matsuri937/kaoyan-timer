@@ -5,9 +5,7 @@ import { OvertimeDialog } from './components/OvertimeDialog'
 import { SkinLoader } from './components/SkinLoader'
 import {
   computePageSwipeOffset,
-  computeRubberBand,
   computeSwipeVelocity,
-  mapPointerToTabSlot,
   PAGE_SWIPE_DISTANCE_PX,
   PAGE_SWIPE_LOCK_DISTANCE_PX,
   PAGE_SWIPE_VELOCITY_WINDOW_MS,
@@ -15,7 +13,6 @@ import {
   safeVibrate,
   shouldCommitPageSwipe,
   shouldIgnorePageSwipe,
-  shouldIgnoreSwipeSelector,
   TAB_ORDER,
   TabBar,
   TABS,
@@ -33,14 +30,6 @@ import { TimerPage } from './pages/TimerPage'
 import { useExamAlarm } from './hooks/useExamAlarm'
 import { useSkin } from './skin'
 import { useApp } from './store'
-
-export {
-  computeRubberBand,
-  mapPointerToTabSlot,
-  shouldCommitPageSwipe,
-  shouldIgnorePageSwipe,
-  shouldIgnoreSwipeSelector,
-}
 
 // 图表库较大，按需加载
 const StatsPage = lazy(() => import('./pages/StatsPage').then((m) => ({ default: m.StatsPage })))

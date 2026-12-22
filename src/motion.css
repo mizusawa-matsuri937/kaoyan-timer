@@ -440,12 +440,6 @@ html[data-skin='brutal'] .timer[data-archived] {
     transform: scaleX(0);
   }
 }
-@keyframes m-slide-x {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-}
 /* 独立 scale 属性不覆盖 .heat-ring 的 transform 平移 */
 @keyframes m-ring {
   from {

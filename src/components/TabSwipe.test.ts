@@ -309,13 +309,10 @@ describe('智能冲突守卫 shouldIgnoreSwipeSelector 与 shouldIgnorePageSwipe
     expect(shouldIgnorePageSwipe(childOfBody as unknown as EventTarget)).toBe(false)
   })
 
-  it('App.tsx 正确重导出纯辅助函数、向 TabBar 透传 swipeOffset 且静止态彻底清除 transform', () => {
+  it('App.tsx 正确接入页面滑切辅助函数、向 TabBar 透传 swipeOffset 且静止态彻底清除 transform', () => {
     const appSource = readFileSync(resolve(process.cwd(), 'src/App.tsx'), 'utf8')
     expect(appSource).toContain('shouldIgnorePageSwipe')
-    expect(appSource).toContain('computeRubberBand')
-    expect(appSource).toContain('mapPointerToTabSlot')
     expect(appSource).toContain('shouldCommitPageSwipe')
-    expect(appSource).toContain('shouldIgnoreSwipeSelector')
     expect(appSource).toContain('swipeOffset={swipeOffset}')
     expect(appSource).toContain("el.style.transform = ''")
     expect(appSource).toContain('delete el.dataset.swiping')

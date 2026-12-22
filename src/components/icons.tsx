@@ -51,19 +51,6 @@ export const IconSettings = ({ size, className }: P) => (
   </svg>
 )
 
-export const IconPlay = ({ size, className }: P) => (
-  <svg width={size ?? 24} height={size ?? 24} viewBox="0 0 24 24" className={className} fill="currentColor">
-    <path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.4-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z" />
-  </svg>
-)
-
-export const IconPause = ({ size, className }: P) => (
-  <svg width={size ?? 24} height={size ?? 24} viewBox="0 0 24 24" className={className} fill="currentColor">
-    <rect x="6" y="5" width="4.2" height="14" rx="1.4" />
-    <rect x="13.8" y="5" width="4.2" height="14" rx="1.4" />
-  </svg>
-)
-
 const MORPH_TRANSITION: Record<SkinId, Transition> = {
   terminal: { duration: 0.08, ease: 'linear' },
   brutal: { type: 'spring', stiffness: 520, damping: 25 },
@@ -134,21 +121,6 @@ export const IconTrash = ({ size, className }: P) => (
 export const IconCloud = ({ size, className }: P) => (
   <svg {...base(size)} className={className}>
     <path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4.75 4.75 0 0 1-.5 9.5H7z" />
-  </svg>
-)
-
-export const IconEye = ({ size, className }: P) => (
-  <svg {...base(size)} className={className}>
-    <path d="M2.1 12a10.5 10.5 0 0 1 19.8 0 10.5 10.5 0 0 1-19.8 0z" />
-    <circle cx="12" cy="12" r="3" />
-  </svg>
-)
-
-export const IconEyeOff = ({ size, className }: P) => (
-  <svg {...base(size)} className={className}>
-    <path d="M17.9 17.9A10.1 10.1 0 0 1 12 20c-5 0-9.3-3.1-9.9-8a10.4 10.4 0 0 1 4.3-5.9M9.9 4.2A9.8 9.8 0 0 1 12 4c5 0 9.3 3.1 9.9 8a10.5 10.5 0 0 1-1.7 3.8" />
-    <path d="M14.1 14.1a3 3 0 0 1-4.2-4.2" />
-    <path d="M3 3l18 18" />
   </svg>
 )
 
