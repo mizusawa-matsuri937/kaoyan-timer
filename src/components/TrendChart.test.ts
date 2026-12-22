@@ -349,4 +349,17 @@ describe('TrendChart #06 零数据安全与常驻 14 柱槽 SSR 契约', () => {
     expect(donutHtml).toContain('合计')
     expect(donutHtml).toContain('5h')
   })
+
+  it('ShareDonut 在数据全为 0 时正常渲染空态占位环', () => {
+    const emptyHtml = renderToStaticMarkup(
+      createElement(ShareDonut, {
+        data: [
+          { name: '408', value: 0, color: '#6366f1' },
+          { name: '数学', value: 0, color: '#f59e0b' },
+        ],
+      }),
+    )
+    expect(emptyHtml).toContain('合计')
+    expect(emptyHtml).toContain('0m')
+  })
 })

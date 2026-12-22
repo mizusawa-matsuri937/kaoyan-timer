@@ -5,6 +5,8 @@ import { formatDuration } from '../domain/format'
 import { getSubject } from '../domain/subjects'
 import { useMode, useSkin } from '../skin'
 import { THEME_GREEN } from '../lib/color'
+import { safeVibrate } from '../lib/haptics'
+import { prefersReducedMotion } from '../lib/reducedMotion'
 import { tint } from './ui'
 
 const CX = 76
@@ -66,10 +68,6 @@ function degToClock(deg: number): string {
   const hh = String(Math.floor(totalMin / 60)).padStart(2, '0')
   const mm = String(totalMin % 60).padStart(2, '0')
   return `${hh}:${mm}`
-}
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 }
 
 function readDimOpacity(): number {
@@ -433,7 +431,7 @@ export function DayTimelineRing({
     const nextKey = hit ? hit.slice.key : null
     if (scrubRef.current && nextKey !== scrubRef.current.lastKey) {
       scrubRef.current.lastKey = nextKey
-      if (nextKey !== null) navigator.vibrate?.(6)
+      if (nextKey !== null) safeVibrate(6)
       onSelectKey(nextKey)
     }
   }

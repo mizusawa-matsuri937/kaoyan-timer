@@ -12,6 +12,14 @@ import { getSubject, isMockSubject, type Subject } from '../domain/subjects'
 import { elapsed, examTimeLeft, isRunning } from '../domain/timer'
 import type { ActiveTimer } from '../domain/types'
 import { useNow } from '../hooks/useNow'
+import { safeVibrate } from '../lib/haptics'
+import { prefersReducedMotion } from '../lib/reducedMotion'
+import {
+  createSpringValue,
+  sampleDampedSpring,
+  type ArraySpringController,
+  type SpringOptions,
+} from '../lib/spring'
 import { useSkin, type SkinId } from '../skin'
 import { pause, resume } from '../store'
 import './FocusCapsule.css'
@@ -34,98 +42,7 @@ export function rubberBand(value: number, min: number, max: number, limit = 28):
   return edge + excess / (1 + Math.abs(excess) / limit)
 }
 
-/** UI Moments `interaction.mjs` 欠阻尼简谐振子解析解（默认 exp(-15t), ω=13） */
-export function sampleDampedSpring(
-  from: number,
-  to: number,
-  velocity: number,
-  timeSec: number,
-  decayRate = 15,
-  omega = 13,
-): number {
-  if (timeSec >= 0.48) return to
-  const distance = from - to
-  const speed = clamp(velocity, -1100, 1100)
-  const decay = Math.exp(-decayRate * timeSec)
-  return (
-    to +
-    decay * (distance * Math.cos(omega * timeSec) + ((speed + decayRate * distance) / omega) * Math.sin(omega * timeSec))
-  )
-}
-
-export interface SpringOptions {
-  decayRate?: number
-  omega?: number
-  onRest?: () => void
-}
-
-export interface ArraySpringController {
-  readonly value: number[]
-  set: (next: number[]) => void
-  to: (target: number[], velocity?: number[], opts?: SpringOptions) => void
-  stop: () => void
-}
-
-export function createSpringValue(
-  initial: number[],
-  paint: (val: number[]) => void,
-  motionEnabled: () => boolean,
-): ArraySpringController {
-  let value = initial.slice()
-  let frame = 0
-
-  function stop() {
-    if (frame && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(frame)
-    }
-    frame = 0
-  }
-
-  function set(next: number[]) {
-    stop()
-    value = next.slice()
-    paint(value)
-  }
-
-  function to(target: number[], velocity: number[] = [], opts?: SpringOptions) {
-    stop()
-    if (!motionEnabled() || typeof requestAnimationFrame !== 'function' || typeof performance === 'undefined') {
-      value = target.slice()
-      paint(value)
-      opts?.onRest?.()
-      return
-    }
-    const from = value.slice()
-    const start = performance.now()
-    const decayRate = opts?.decayRate ?? 15
-    const omega = opts?.omega ?? 13
-
-    function tick(now: number) {
-      const timeSec = Math.max(0, now - start) / 1000
-      if (!motionEnabled() || timeSec >= 0.48) {
-        frame = 0
-        value = target.slice()
-        paint(value)
-        opts?.onRest?.()
-        return
-      }
-      value = target.map((end, i) => sampleDampedSpring(from[i] ?? end, end, velocity[i] ?? 0, timeSec, decayRate, omega))
-      paint(value)
-      frame = requestAnimationFrame(tick)
-    }
-
-    frame = requestAnimationFrame(tick)
-  }
-
-  return {
-    get value() {
-      return value
-    },
-    set,
-    to,
-    stop,
-  }
-}
+export { createSpringValue, sampleDampedSpring, type ArraySpringController, type SpringOptions }
 
 export interface CapsuleReadout {
   subjectLabel: string
@@ -294,21 +211,6 @@ export function computeDropBridgeGeometry(
     },
     mover: { cx: curX, cy: curY + 5 * (1 - m), rx: rxMover, ry: ryMover },
   }
-}
-
-function safeVibrate(ms = 8) {
-  if (typeof navigator === 'undefined') return
-  if (!navigator.userActivation?.hasBeenActive) return
-  try {
-    navigator.vibrate?.(ms)
-  } catch {
-    /* ignore */
-  }
-}
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 export interface FocusCapsuleProps {

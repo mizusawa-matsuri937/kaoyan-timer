@@ -1,17 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { safeVibrate } from '../lib/haptics'
+import { prefersReducedMotion } from '../lib/reducedMotion'
 import type { SyncStatus } from '../store'
 import { IconCloud } from './icons'
 import './SettingsMoments.css'
-
-function safeVibrate(ms = 8) {
-  if (typeof navigator !== 'undefined' && navigator.userActivation?.hasBeenActive) {
-    navigator.vibrate?.(ms)
-  }
-}
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-}
 
 /**
  * #07 · 导出备份变形进度环按钮（参考 UI Moments Download Ring）：

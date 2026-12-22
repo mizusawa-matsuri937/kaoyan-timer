@@ -10,6 +10,7 @@ import { liveSegments } from '../domain/timer'
 import type { Session } from '../domain/types'
 import { useNow } from '../hooks/useNow'
 import { useLiveDaily, useVisibleSessions } from '../hooks/useStats'
+import { prefersReducedMotion } from '../lib/reducedMotion'
 import { useApp } from '../store'
 
 export function HeatmapPage() {
@@ -54,7 +55,7 @@ export function HeatmapPage() {
     if (next !== null && heatCardRef.current) {
       const rect = heatCardRef.current.getBoundingClientRect()
       if (rect.top < 0) {
-        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        const reduced = prefersReducedMotion()
         window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
       }
     }

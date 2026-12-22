@@ -23,6 +23,7 @@ import { formatDuration, formatDurationCN } from '../domain/format'
 import { SUBJECTS, getSubject } from '../domain/subjects'
 import type { Session } from '../domain/types'
 import { addGoalForDay, removeGoalForDay, toggleGoalForDay, useGoalsForDay } from '../dailyGoals'
+import { prefersReducedMotion } from '../lib/reducedMotion'
 import { useSkin } from '../skin'
 import { DayTimelineRing } from './DayTimelineRing'
 import { HEAT_VARS } from './Heatmap'
@@ -31,10 +32,6 @@ import { Bar, Sheet, tint } from './ui'
 
 const EMPTY_SESSIONS: Session[] = []
 const NOOP_SELECT = (_key: string | null) => {}
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-}
 
 function rubberBand(excess: number, limit: number): number {
   const abs = Math.abs(excess)

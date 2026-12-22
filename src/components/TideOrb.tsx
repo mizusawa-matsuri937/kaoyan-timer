@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { HOUR } from '../domain/aggregate'
+import { prefersReducedMotion } from '../lib/reducedMotion'
 import { useMode, useSkin } from '../skin'
 
 const HEAT_VAR_NAMES = ['--h0', '--h1', '--h2', '--h3', '--h4'] as const
@@ -149,7 +150,7 @@ export const TideOrb = memo(function TideOrb({
 
     let frame = 0
     let last = performance.now()
-    const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const reduced = prefersReducedMotion
 
     const resize = () => {
       const ratio = Math.min(window.devicePixelRatio || 1, 3)

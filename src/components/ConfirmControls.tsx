@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { safeVibrate } from '../lib/haptics'
+import { prefersReducedMotion } from '../lib/reducedMotion'
 import { useSkin } from '../skin'
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-}
 
 /**
  * 方案 4A · 长按蓄力确认按钮（参考 UI Moments Hold to Confirm）：
@@ -103,7 +101,7 @@ export function HoldConfirmButton({
         trembleRef.current = null
         setHolding(false)
         setDone(true)
-        navigator.vibrate?.(12)
+        safeVibrate(12)
         void onClickRef.current()
         resetTimerRef.current = setTimeout(() => {
           setDone(false)
@@ -248,7 +246,7 @@ export function SwipeConfirm({
     if (done || disabled) return
     setX(maxOffset())
     setDone(true)
-    navigator.vibrate?.(12)
+    safeVibrate(12)
     void onConfirm()
     resetTimerRef.current = setTimeout(() => {
       setDone(false)

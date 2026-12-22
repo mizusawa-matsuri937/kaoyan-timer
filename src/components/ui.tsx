@@ -12,6 +12,8 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react'
+import { safeVibrate } from '../lib/haptics'
+import { prefersReducedMotion } from '../lib/reducedMotion'
 import { useSkin, type SkinId, type TransitionOrigin } from '../skin'
 import { dismissToast, pauseToasts, resumeToasts, useApp, type Toast } from '../store'
 import { IconClose } from './icons'
@@ -175,7 +177,7 @@ export function Segmented<T extends string>({
     if (!track || !leaf || index < 0 || prev < 0 || prev === index) return
     if (
       typeof leaf.animate !== 'function' ||
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      prefersReducedMotion() ||
       skin === 'terminal'
     ) {
       return
@@ -267,12 +269,9 @@ export function Toggle({
 
   const handleClick = () => {
     const next = !on
-    if (typeof navigator !== 'undefined' && navigator.userActivation?.hasBeenActive) {
-      navigator.vibrate?.(8)
-    }
+    safeVibrate(8)
 
-    const reduced =
-      typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const reduced = prefersReducedMotion()
 
     if (skin === 'terminal') {
       const btn = tuiRef.current

@@ -1,11 +1,8 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { prefersReducedMotion } from '../lib/reducedMotion'
 import type { SkinId } from '../skin'
 
 const DIGITS_11 = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0'] as const
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-}
 
 /**
  * 单格 11 位（0–9–0）真实机械里程表滚轮槽：
