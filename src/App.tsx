@@ -12,7 +12,6 @@ import {
   PAGE_SWIPE_LOCK_DISTANCE_PX,
   PAGE_SWIPE_VELOCITY_WINDOW_MS,
   resolvePageSwipeIntent,
-  safeVibrate,
   shouldCommitPageSwipe,
   shouldIgnorePageSwipe,
   shouldIgnoreSwipeSelector,
@@ -31,6 +30,8 @@ import { HeatmapPage } from './pages/HeatmapPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { TimerPage } from './pages/TimerPage'
 import { useExamAlarm } from './hooks/useExamAlarm'
+import { safeVibrate } from './lib/haptics'
+import { prefersReducedMotion } from './lib/reducedMotion'
 import { useSkin } from './skin'
 import { useApp } from './store'
 
@@ -77,11 +78,6 @@ interface SwipePeekState {
   label: string
   progress: number
   ready: boolean
-}
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 function clearMainTransform(el: HTMLElement | null | undefined) {

@@ -6,6 +6,8 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
+import { safeVibrate } from '../lib/haptics'
+import { prefersReducedMotion } from '../lib/reducedMotion'
 import { useSkin, type SkinId } from '../skin'
 import { IconChart, IconGrid, IconSettings, IconTimer } from './icons'
 import './TabSwipe.css'
@@ -291,21 +293,6 @@ export function shouldIgnorePageSwipe(target: EventTarget | null, _dx?: number):
     cur = cur.parentElement
   }
   return false
-}
-
-export function safeVibrate(ms = 6): void {
-  if (typeof navigator === 'undefined') return
-  if (!navigator.userActivation?.hasBeenActive) return
-  try {
-    navigator.vibrate?.(ms)
-  } catch {
-    /* ignore */
-  }
-}
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 /** 底部导航。图标和编号都输出，显示哪个由皮肤决定（终端皮肤是「1:计时」这种状态栏写法） */

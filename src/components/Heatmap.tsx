@@ -17,6 +17,7 @@ import { heatLevel, LEVEL_LABELS, type Daily } from '../domain/aggregate'
 import { addDays, diffDays, formatDayCN, parseDay, startOfWeek } from '../domain/dates'
 import { formatDuration, formatDurationCN } from '../domain/format'
 import { getSubject } from '../domain/subjects'
+import { prefersReducedMotion } from '../lib/reducedMotion'
 import { useSkin } from '../skin'
 import { tint } from './ui'
 
@@ -254,7 +255,7 @@ export const Heatmap = memo(function Heatmap({
       if (trackRef.current && step > 0) {
         trackRef.current.style.setProperty('--vis-c0', String(Math.round(targetLeft / step)))
       }
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      const reduced = prefersReducedMotion()
       el.scrollTo({ left: targetLeft, behavior: reduced || skin === 'terminal' ? 'auto' : 'smooth' })
     }
   }, [spotlightLevel, viewW, from, to, today, daily, gridStart, step, visible, skin])
@@ -340,7 +341,7 @@ export const Heatmap = memo(function Heatmap({
   /** #10A · 热度磁吸微引力场（仅计算光标周围 5×5 邻域，O(1) 零卡顿，触屏滚动时自动关闭） */
   const onTrackPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    if (prefersReducedMotion()) return
     const clientX = e.clientX
     const clientY = e.clientY
     if (magnetRafRef.current) return
@@ -430,7 +431,7 @@ export const Heatmap = memo(function Heatmap({
 
     // 点按某天时，向周围 3 格半径内的邻格发射一圈轻量合成层波纹（零 React 重渲染）
     const track = trackRef.current
-    if (!track || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    if (!track || prefersReducedMotion()) return
     const idx = diffDays(gridStart, day)
     if (idx < 0) return
     const tc = Math.floor(idx / 7)
@@ -486,7 +487,7 @@ export const Heatmap = memo(function Heatmap({
     const hi = lo + el.clientWidth
     if (x < lo + 2 || x + step - GAP > hi - 2) {
       const targetLeft = Math.max(0, col - Math.floor(visible / 2)) * step
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      const reduced = prefersReducedMotion()
       el.scrollTo({ left: targetLeft, behavior: reduced || skin === 'terminal' ? 'auto' : 'smooth' })
     }
   }, [sel, viewW, step, visible, skin])

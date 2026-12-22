@@ -7,10 +7,13 @@ import {
   useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
-import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts'
+import { Pie, PieChart, ResponsiveContainer } from 'recharts'
 import { HOUR, type TrendPoint } from '../domain/aggregate'
 import { formatDuration } from '../domain/format'
 import { GROUPS, type GroupId } from '../domain/subjects'
+import { safeVibrate } from '../lib/haptics'
+import { isMotionEnabled } from '../lib/reducedMotion'
+import { createSpringValue } from '../lib/spring'
 import { useSkin, type SkinId } from '../skin'
 import { OdometerText } from './Odometer'
 import './TrendChart.css'
@@ -44,6 +47,9 @@ export function ShareDonut({ data }: { data: Array<{ name: string; value: number
   const total = data.reduce((a, d) => a + d.value, 0)
   const shown = data.filter((d) => d.value > 0)
   const hasData = shown.length > 0
+  const pieData = hasData
+    ? shown.map((d) => ({ ...d, fill: skinColor(d.color) }))
+    : [{ name: '无', value: 1, fill: 'var(--surface-3)' }]
   const dur = skin === 'terminal' ? 220 : skin === 'brutal' ? 320 : 420
   return (
     <div className="relative h-40 w-40 shrink-0">
@@ -51,7 +57,7 @@ export function ShareDonut({ data }: { data: Array<{ name: string; value: number
         <PieChart>
           <Pie
             key={replay}
-            data={hasData ? shown : [{ name: '无', value: 1, color: 'var(--surface-3)' }]}
+            data={pieData}
             dataKey="value"
             innerRadius="72%"
             outerRadius="100%"
@@ -62,11 +68,7 @@ export function ShareDonut({ data }: { data: Array<{ name: string; value: number
             animationBegin={isReplay ? 100 : 0}
             animationDuration={dur}
             animationEasing="ease-out"
-          >
-            {(hasData ? shown : [{ color: 'var(--surface-3)', raw: true }]).map((d, i) => (
-              <Cell key={i} fill={'raw' in d ? d.color : skinColor(d.color)} />
-            ))}
-          </Pie>
+          />
         </PieChart>
       </ResponsiveContainer>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
@@ -428,21 +430,6 @@ export function buildBarsTargetVector(rows: NormalizedTrendRow[], maxY: number, 
    物理弹簧与指针速度追踪（移植并增强自 ui-moments interaction.mjs）
    ============================================================================ */
 
-function isMotionEnabled(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
-function hapticTick(ms = 8) {
-  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return
-  if (!navigator.userActivation?.hasBeenActive) return
-  try {
-    navigator.vibrate(ms)
-  } catch {
-    /* ignore */
-  }
-}
-
 interface VectorSpringController {
   readonly value: number[]
   set: (next: number[]) => void
@@ -456,25 +443,24 @@ function createSkinVectorSpring(
   getSkin: () => SkinId,
   physics: { alpha: number; omega: number } = { alpha: 15, omega: 13 },
 ): VectorSpringController {
-  let value = initial.slice()
-  let frame = 0
+  const spring = createSpringValue(initial, paint, isMotionEnabled, { missingFrom: 'zero' })
   let stepTimer: ReturnType<typeof setInterval> | null = null
 
-  function stop() {
-    if (frame) {
-      cancelAnimationFrame(frame)
-      frame = 0
-    }
+  function clearStepTimer() {
     if (stepTimer !== null) {
       clearInterval(stepTimer)
       stepTimer = null
     }
   }
 
+  function stop() {
+    clearStepTimer()
+    spring.stop()
+  }
+
   function set(next: number[]) {
-    stop()
-    value = next.slice()
-    paint(value)
+    clearStepTimer()
+    spring.set(next)
   }
 
   function to(target: number[], velocity: number[] = []) {
@@ -485,7 +471,7 @@ function createSkinVectorSpring(
     }
     const skin = getSkin()
     if (skin === 'terminal') {
-      const from = value.slice()
+      const from = spring.value.slice()
       let step = 0
       const totalSteps = 4
       stepTimer = setInterval(() => {
@@ -495,39 +481,20 @@ function createSkinVectorSpring(
           return
         }
         const ratio = step / totalSteps
-        value = target.map((end, idx) => (from[idx] ?? 0) + (end - (from[idx] ?? 0)) * ratio)
-        paint(value)
+        const next = target.map((end, idx) => (from[idx] ?? 0) + (end - (from[idx] ?? 0)) * ratio)
+        spring.set(next)
       }, 38)
       return
     }
 
-    const alpha = skin === 'brutal' && physics.alpha === 15 && velocity.length === 0 ? 12.5 : physics.alpha
+    const decayRate = skin === 'brutal' && physics.alpha === 15 && velocity.length === 0 ? 12.5 : physics.alpha
     const omega = skin === 'brutal' && physics.omega === 13 && velocity.length === 0 ? 15 : physics.omega
-    const from = value.slice()
-    const start = performance.now()
-    const tick = (now: number) => {
-      const time = Math.max(0, now - start) / 1000
-      if (!isMotionEnabled() || time >= 0.48) {
-        set(target)
-        return
-      }
-      const decay = Math.exp(-alpha * time)
-      const cos = Math.cos(omega * time)
-      const sin = Math.sin(omega * time)
-      value = target.map((end, idx) => {
-        const distance = (from[idx] ?? 0) - end
-        const speed = clamp(velocity[idx] ?? 0, -1100, 1100)
-        return end + decay * (distance * cos + ((speed + alpha * distance) / omega) * sin)
-      })
-      paint(value)
-      frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
+    spring.to(target, velocity, { decayRate, omega })
   }
 
   return {
     get value() {
-      return value
+      return spring.value
     },
     set,
     to,
@@ -872,7 +839,7 @@ export function TrendChart({ data, unitKey = 'day' }: { data: TrendPoint[]; unit
     if (nearest !== curActive) {
       latestRef.current.activeIdx = nearest
       setRawActiveIdx(nearest)
-      hapticTick(6)
+      safeVibrate(6)
     }
     const cxPct = ((clampedPos + 0.5) / n) * 100
     const row = curRows[nearest]
@@ -995,7 +962,7 @@ export function TrendChart({ data, unitKey = 'day' }: { data: TrendPoint[]; unit
           const prev = latestRef.current.brushRange
           if (!prev || prev[0] !== nextRange[0] || prev[1] !== nextRange[1]) {
             setRawBrushRange(nextRange)
-            hapticTick(5)
+            safeVibrate(5)
           }
         } else {
           scrubSpringRef.current?.set([fCol])
@@ -1010,7 +977,7 @@ export function TrendChart({ data, unitKey = 'day' }: { data: TrendPoint[]; unit
             setRawBrushRange(null)
             scrubSpringRef.current?.to([anchorIdx])
           } else {
-            hapticTick(10)
+            safeVibrate(10)
           }
           return
         }
@@ -1067,7 +1034,7 @@ export function TrendChart({ data, unitKey = 'day' }: { data: TrendPoint[]; unit
         const stepped = clampDailyTarget(bandedDaily)
         if (stepped !== getDailyTargetHours()) {
           setDailyTargetHours(stepped)
-          hapticTick(6)
+          safeVibrate(6)
         }
         if (rawDaily < MIN_DAILY_TARGET_HOURS || rawDaily > MAX_DAILY_TARGET_HOURS) {
           const curMaxY = latestRef.current.metrics.maxY

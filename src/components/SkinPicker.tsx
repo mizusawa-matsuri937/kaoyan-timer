@@ -9,6 +9,8 @@ import {
   type PointerEvent,
 } from 'react'
 import { GROUPS, subjectsOf, type GroupId } from '../domain/subjects'
+import { safeVibrate } from '../lib/haptics'
+import { prefersReducedMotion } from '../lib/reducedMotion'
 import { MODES, setMode, setSkin, SKINS, useMode, useSkin, type ModeId, type SkinId } from '../skin'
 import {
   effectiveGroupHue,
@@ -23,16 +25,6 @@ import {
 } from '../subjectPalette'
 import './SettingsMoments.css'
 import { Bar, clickOrigin, Segmented, tint } from './ui'
-
-function safeVibrate(ms = 8) {
-  if (typeof navigator !== 'undefined' && navigator.userActivation?.hasBeenActive) {
-    navigator.vibrate?.(ms)
-  }
-}
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-}
 
 /** 实时解析当前实际生效的是否为深色（兼容 system 跟随系统深浅色动态切换与 SSR） */
 function useEffectiveDark(mode: ModeId): boolean {

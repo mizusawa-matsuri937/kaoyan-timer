@@ -18,6 +18,7 @@ import { useNow } from '../hooks/useNow'
 import { useBaseDaily, useLiveDaily } from '../hooks/useStats'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { THEME_GREEN } from '../lib/color'
+import { prefersReducedMotion } from '../lib/reducedMotion'
 import { useSkin, type TransitionOrigin } from '../skin'
 import { pause, resume, selectSubjectAndStart, stop, useApp } from '../store'
 
@@ -150,7 +151,7 @@ export function TimerPage() {
 
   const triggerTintWave = useCallback((nextColor: string, origin?: TransitionOrigin) => {
     const el = timerRef.current
-    if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    if (!el || prefersReducedMotion()) return
     const rect = el.getBoundingClientRect()
     const x = origin ? Math.max(8, Math.min(rect.width - 8, Math.round(origin.x - rect.left))) : Math.round(rect.width / 2)
     const y = origin ? Math.max(8, Math.min(rect.height, Math.round(origin.y - rect.top))) : Math.round(rect.height)
@@ -231,7 +232,7 @@ export function TimerPage() {
 
   const applyTilt = (clientX: number, clientY: number, isTouch: boolean) => {
     const el = timerRef.current
-    if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    if (!el || prefersReducedMotion()) return
     const r = el.getBoundingClientRect()
     if (r.width === 0 || r.height === 0) return
     const px = Math.max(0, Math.min(1, (clientX - r.left) / r.width))

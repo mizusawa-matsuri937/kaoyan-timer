@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
+import { prefersReducedMotion } from './lib/reducedMotion'
 
 /**
  * 外观：皮肤 + 明暗模式。纯外观偏好，只存在本机 localStorage，不进数据库也不参与同步。
@@ -92,7 +93,7 @@ function commitAnimated(origin?: TransitionOrigin) {
     typeof document.startViewTransition !== 'function' ||
     !kind() ||
     kind() === 'none' ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    prefersReducedMotion()
   ) {
     commit()
     return
